@@ -97,6 +97,49 @@ input:not([type=checkbox], [type=radio]) { display: block; width: 100%; height: 
 textarea { font: inherit; color: inherit; display: block; width: 100%; min-height: 110px; margin-top: 6px; border: 2px solid var(--ring); border-radius: 14px; background: #fff; padding: 12px 14px; font-size: 16px; font-weight: 600; resize: vertical; }
 .payrow { display: grid; grid-template-columns: minmax(0, 1fr) 110px; align-items: center; gap: 12px; } .payrow input { margin: 0 !important; }
 .week button { width: 100%; font: inherit; color: inherit; } .stat .big { overflow-wrap: anywhere; }
+.cols, .col, .actions { display: contents; } .desk { display: none; }
+
+/* ---------- Computers: tabs down the side, and each screen spread over the width. Phones and tablets skip all of this. ---------- */
+@media (min-width: 1000px) {
+  .desk { display: block; } .phone { display: none !important; }
+  body { padding-left: 232px; }
+  #login { margin-left: auto; margin-right: auto; } body:has(#login:not([hidden])) { padding-left: 0; }
+  #app { max-width: 1280px; padding: 36px 40px 48px; gap: 20px; }
+  h1 { font-size: 34px; }
+  nav { inset: 0 auto 0 0; width: 232px; border: 0; border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 28px 16px 20px; gap: 24px; overflow-y: auto; }
+  nav .brand { display: flex; margin: 0; align-items: center; gap: 12px; padding: 0 8px; font-size: 21px; white-space: nowrap; } nav .brand img { width: 40px; height: 40px; }
+  nav div { flex: 1; width: 100%; max-width: none; margin: 0; padding: 0; flex-direction: column; justify-content: flex-start; gap: 4px; }
+  nav button { flex: none; flex-direction: row; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 14px; font-size: 16px; text-align: left; }
+  nav button[aria-current] { background: #E4EBFF; } nav button.desk { display: flex; margin-top: auto; } nav button .av { width: 32px; height: 32px; font-size: 16px; flex: none; margin-left: -4px; }
+  nav button span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 28px; align-items: start; }
+  .cols.side { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+  .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .cols > .right { grid-column: 2; grid-row: 1 / span 2; } .cols > .left { grid-column: 1; }
+  .cols.shop > .right { grid-row: auto; } .cols.shop > .left { grid-row: 1 / span 2; } .cols.shop { grid-template-rows: auto 1fr; }
+  .cols:not(.shop) { grid-template-rows: auto 1fr; }
+  .stack.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .chip { flex: 0 0 auto !important; padding: 0 22px; }
+  .btn.wide:not(form *) { width: auto; align-self: flex-start; padding: 0 24px; }
+  dialog { width: min(560px, calc(100vw - 48px)); } dialog:has(.list) { width: min(900px, calc(100vw - 48px)); } #sheetBody { padding: 28px; }
+  #toast { bottom: 32px; }
+  @media (hover: hover) {
+    .btn:not(:disabled):hover { filter: brightness(.94); } nav button:not([aria-current]):hover, .cell:hover { background: var(--bg); } button.nm:hover b, .link:hover { text-decoration: underline; }
+  }
+  .board { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; background: #fff; border-radius: 22px; box-shadow: 0 2px 0 var(--line); overflow: hidden; }
+  .board th { padding: 12px 8px; font-size: 14px; font-weight: 800; text-align: left; color: var(--soft); } .board thead th:first-child { width: 150px; } .board .now { background: #EEF3FF; } .board thead .now { color: var(--blue); }
+  .board tbody th, .board td { border-top: 1px solid var(--line); vertical-align: top; } .board tbody th { padding: 14px; color: var(--ink); font-size: 16px; overflow-wrap: anywhere; }
+  .board td { padding: 0; height: 1px; border-left: 1px solid var(--line); }
+  .cell { width: 100%; height: 100%; min-height: 64px; padding: 12px 8px; display: flex; flex-direction: column; gap: 5px; text-align: left; font-size: 13px; line-height: 1.25; }
+  .cell span { display: flex; gap: 5px; min-width: 0; overflow-wrap: break-word; hyphens: auto; } .cell span::before { content: ""; width: 10px; height: 10px; margin-top: 3px; border-radius: 50%; border: 2px solid var(--ring); flex-shrink: 0; }
+  .cell .ok::before { background: var(--green); border-color: var(--green); } .cell .waiting::before { background: var(--gold); border-color: var(--gold); } .cell .ok { color: var(--soft); }
+  .cell .missed::before { border-color: #B3261E; }
+}
+@media (min-width: 1000px) and (max-width: 1199px) {
+  body { padding-left: 212px; } nav { width: 212px; padding-left: 10px; padding-right: 10px; } nav .brand { font-size: 19px; } #app { padding: 28px 24px 40px; }
+  .board thead th:first-child { width: 112px; } .cell { padding: 10px 6px; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -110,7 +153,7 @@ textarea { font: inherit; color: inherit; display: block; width: 100%; min-heigh
   <button class="btn wide">Log in</button>
 </form>
 <main id="app" hidden></main>
-<nav id="nav" aria-label="Screens" hidden><div></div></nav>
+<nav id="nav" aria-label="Screens" hidden><p class="brand big desk"><img src="icons/icon.svg" alt="">Chore Champs</p><div></div></nav>
 <dialog id="sheet" aria-labelledby="sheetTitle"><div id="sheetBody"></div></dialog>
 <div id="toast" role="status" popover="manual"></div>
 <noscript>Chore Champs needs JavaScript.</noscript>
@@ -305,6 +348,21 @@ textarea { font: inherit; color: inherit; display: block; width: 100%; min-heigh
       return `<span class="row">${avatar(p)}<span class="grow"><b style="font-weight:800">${esc(p.name)}</b><br><span class="soft">${n} of ${many(mine.length, "chore")} done today</span></span></span>`;
     }).join("")}<span style="color:var(--blue);font-weight:800;font-size:15px">See their chores</span></button>`;
   }
+  // Beside a kid's day on a computer: how the other kids are doing, for parents.
+  const familyPeek = (now) => {
+    const rest = S.kids.filter(k => k.id !== now.id);
+    return rest.length ? `<h2>The other kids</h2><div class="card stack">${rest.map(k => `<button class="row" style="text-align:left" data-act="kid" data-id="${k.id}">${avatar(k)}<span class="grow"><b style="font-weight:800">${esc(k.name)}</b><br><span class="soft">${k.today.filter(c => c.status !== "todo").length} of ${many(k.today.length, "chore")} done today</span></span></button>`).join("")}</div>` : "";
+  };
+  // The whole week at once, for a computer's width. On a phone it's the cards from weekCard.
+  function weekBoard() {
+    const folks = S.kids.concat(S.parents ? S.parents.people : []);
+    if (!folks.length) return "";
+    return `<table class="board"><thead><tr><th scope="col">Who</th>${S.week.map(d => `<th scope="col" class="${d === S.today ? "now" : ""}">${fmtDay(d, { weekday: "short" })} ${fmtDay(d, { day: "numeric" })}</th>`).join("")}</tr></thead><tbody>${folks.map(p => {
+      const done = p.week.reduce((s, d) => s + d.done, 0), total = p.week.reduce((s, d) => s + d.total, 0);
+      return `<tr><th scope="row">${avatar(p)}<div style="margin-top:8px">${esc(p.name)}</div><div class="soft" style="font-weight:600">${done} of ${total} done${p.earned === undefined ? "" : `<br>${many(p.earned, "star")}`}</div></th>${p.week.map(d => `<td class="${d.day === S.today ? "now" : ""}"><button class="cell" data-act="day" data-id="${p.id}" data-who="${d.day}" aria-label="${esc(p.name)}, ${fmtDay(d.day, { weekday: "long" })}: ${d.done} of ${d.total}">${
+        d.items.slice(0, 7).map(c => `<span class="${c.status === "todo" && d.day < S.today ? "missed" : c.status}">${esc(c.name)}</span>`).join("")}${d.items.length > 7 ? `<b>+${d.items.length - 7} more</b>` : ""}</button></td>`).join("")}</tr>`;
+    }).join("")}</tbody></table>`;
+  }
   // Pay, each tax taken out, and what's left.
   const payLines = (w, items = []) => `<dl class="lines">${items.map(i => `<dt>${esc(i.name)}${i.n > 1 ? ` <span class="soft">${i.n} × ${usd(i.pay)}</span>` : ""}</dt><dd>${usd(i.n * i.pay)}</dd>`).join("")}
     <dt class="${items.length ? "sum" : ""}">Pay before taxes</dt><dd class="${items.length ? "sum" : ""}">${usd(w.gross)}</dd>
@@ -328,11 +386,12 @@ textarea { font: inherit; color: inherit; display: block; width: 100%; min-heigh
       if (!k) return head(date, "Today") + (S.chores && !S.chores.length ? welcome() : `<div class="card empty">Add a kid to see their chores here.</div>`);
       const list = k.today, done = list.filter(c => c.status !== "todo"), n = done.length, total = list.length;
       const cheer = n === total ? "All done! Amazing work today." : n && n >= total - 2 ? "Almost there, keep going!" : "You can do it!";
-      return head(date, parent() ? `${k.name}'s day` : `Hi, ${k.name}!`, starsPill(k.stars)) + kidChips(k) + (total ? `<section class="hero">
+      return head(date, parent() ? `${k.name}'s day` : `Hi, ${k.name}!`, starsPill(k.stars)) + kidChips(k) + `<div class="cols side"><div class="col left">` + (total ? `<section class="hero">
           <div class="row" style="justify-content:space-between"><div class="big" style="font-size:24px">${n} of ${total} done</div><div style="font-size:14px;font-weight:700">+${done.reduce((s, c) => s + c.stars, 0)} stars today</div></div>
           <div class="bar"><i style="width:${Math.round(n / total * 100)}%"></i></div><div class="row" style="justify-content:space-between"><span>${cheer}</span>${list.some(c => c.pay) ? `<b style="font-weight:800;white-space:nowrap">${usd(done.reduce((s, c) => s + c.pay, 0))} earned</b>` : ""}</div></section>
         <h2>Today's chores</h2><div class="stack">${list.map(c => `<div class="item${c.status !== "todo" ? " done" : ""}">${icon(c.icon)}${nameBox("chore", c.id, c.name, [c.pay ? usd(c.pay) : "", many(c.stars, "star"), c.status === "waiting" ? "waiting for a parent" : c.due].filter(Boolean).join(" · "))}${tick(c, k.id, true)}</div>`).join("")}</div>`
-        : S.chores && !S.chores.length ? welcome() : `<div class="card empty">No chores today. Enjoy it!</div>`) + (parent() && S.chores.length ? addBtn("addChore", "Add chore") + allBtn() : "") + (parent() ? "" : parentsPeek());
+        : S.chores && !S.chores.length ? welcome() : `<div class="card empty">No chores today. Enjoy it!</div>`) + (parent() && S.chores.length ? `<div class="actions">${addBtn("addChore", "Add chore")}${allBtn()}</div>` : "") +
+        `</div><div class="col right${parent() ? " desk" : ""}">${parent() ? familyPeek(k) : ""}${parentsPeek()}</div></div>`;
     },
     week() {
       const fmt = (d) => fmtDay(d, { month: "short", day: "numeric" }), sum = (f) => S.kids.reduce((s, k) => s + f(k), 0);
@@ -343,8 +402,8 @@ textarea { font: inherit; color: inherit; display: block; width: 100%; min-heigh
           <div class="stat"><div class="big">${sum(k => k.earned)}</div><span>stars earned</span></div>
           ${parent() ? `<button class="stat${todo ? " hot" : ""}" data-act="approvals">${third}</button>` : `<div class="stat">${third}</div>`}</div>` +
         (parent() && !S.chores.length ? welcome() : allBtn()) +
-        S.kids.map(k => weekCard(k, ` · ${many(k.earned, "star")}`)).join("") +
-        (S.parents && S.parents.people.length ? `<h2>Parents</h2>${S.parents.people.map(p => weekCard(p, "")).join("")}` : "") + `<div class="soft" style="text-align:center">Tap a day to see its chores.</div>`;
+        `<div class="desk">${weekBoard()}</div><div class="phone stack" style="gap:16px">` + S.kids.map(k => weekCard(k, ` · ${many(k.earned, "star")}`)).join("") +
+        (S.parents && S.parents.people.length ? `<h2>Parents</h2>${S.parents.people.map(p => weekCard(p, "")).join("")}` : "") + `<div class="soft" style="text-align:center">Tap a day to see its chores.</div></div>`;
     },
     money() {
       const k = kid();
@@ -352,7 +411,7 @@ textarea { font: inherit; color: inherit; display: block; width: 100%; min-heigh
       const m = k.money, w = m.next, can = parent(), g = m.goal, priced = S.kids.some(x => x.today.some(c => c.pay)) || (S.chores || []).some(c => c.pay);
       const owed = can ? S.kids.reduce((s, x) => s + x.money.next.gross, 0) : 0, last = m.stubs[0];
       return head(can ? `${k.name}'s money` : "Pay, taxes and savings", "Money") + kidChips(k) +
-        `<section class="bank"><div class="row" style="align-items:flex-start"><div class="grow"><div style="font-weight:700">In the bank</div><div class="big">${usd(m.cash)}</div></div>
+        `<div class="cols"><div class="col left"><section class="bank"><div class="row" style="align-items:flex-start"><div class="grow"><div style="font-weight:700">In the bank</div><div class="big">${usd(m.cash)}</div></div>
             <button class="btn plain" data-act="goal" data-id="${k.id}">${g ? "Change goal" : "Set a goal"}</button></div>
           ${g ? `<div><div class="row" style="justify-content:space-between;margin-bottom:6px;font-weight:700"><span class="grow">Saving for ${esc(g.name)}</span><span>${usd(g.cents)}</span></div>
             <div class="bar"><i style="width:${Math.min(100, Math.max(0, Math.floor(m.cash / g.cents * 100)))}%"></i></div><div style="margin-top:6px;font-size:15px">${m.cash >= g.cents ? "You made it! You have enough." : `${usd(g.cents - m.cash)} to go`}</div></div>` : ""}</section>
@@ -360,26 +419,26 @@ textarea { font: inherit; color: inherit; display: block; width: 100%; min-heigh
         ${can && !priced ? `<section class="card stack"><h2>Set what each chore pays</h2><div class="soft">Your chores only earn stars right now. Give them a price to start paychecks.</div><button class="btn" data-act="prices">Set pay</button></section>` : ""}
         <section class="card stack"><h2>Next paycheck</h2>${w.gross ? splitBar(w.gross, w.net) + payLines(w, w.items) : `<div class="soft">Nothing yet. Approved chores that pay money show up here.</div>`}
           ${m.waiting ? `<div class="soft">Plus ${usd(m.waiting)} waiting for a parent to approve.</div>` : ""}</section>
-        <h2>Where the taxes go</h2><div class="stack">${S.taxes.map(t => `<div class="card"><div class="row"><b class="grow" style="font-weight:800">${esc(t.name)}</b><b class="big" style="font-size:20px;color:var(--blue)">${pct(t.rate)}</b></div><div class="soft" style="font-size:15px">${esc(t.why)}</div>${can ? `<button class="link" data-act="tax" data-id="${t.id}">Change</button>` : ""}</div>`).join("") || `<div class="card empty">No taxes in this house.</div>`}</div>
+        </div><div class="col right"><h2>Where the taxes go</h2><div class="stack">${S.taxes.map(t => `<div class="card"><div class="row"><b class="grow" style="font-weight:800">${esc(t.name)}</b><b class="big" style="font-size:20px;color:var(--blue)">${pct(t.rate)}</b></div><div class="soft" style="font-size:15px">${esc(t.why)}</div>${can ? `<button class="link" data-act="tax" data-id="${t.id}">Change</button>` : ""}</div>`).join("") || `<div class="card empty">No taxes in this house.</div>`}</div>
         ${can ? addBtn("addTax", "Add a tax") : ""}
         <section class="card stack"><div class="row"><h2 class="grow" style="margin:0">Family tax fund</h2><div class="big" style="font-size:24px">${usd(S.fund.cents)}</div></div><div class="soft">Everyone's taxes land here and pay for something the whole family shares.</div>
           ${S.fund.log.length ? history(S.fund.log) : ""}${can ? `<button class="btn plain" data-act="spend"${S.fund.cents > 0 ? "" : " disabled"}>Spend from the fund</button>` : ""}</section>
-        ${last ? `<h2>Paychecks</h2><div class="card stack"><div class="soft">All together: ${usd(m.ever.gross)} earned, ${usd(m.ever.gross - m.ever.net)} in taxes, ${usd(m.ever.net)} taken home.</div>${m.stubs.map(x => `<button class="row" style="text-align:left;min-height:44px" data-act="stub" data-id="${x.id}" data-who="${k.id}"><span class="grow"><b style="font-weight:800">${fmtDay(x.day, { month: "long", day: "numeric" })}</b><br><span class="soft">${usd(x.gross)} before taxes</span></span><b style="font-weight:800;color:var(--green)">${usd(x.net)}</b><span class="soft">See it</span></button>`).join("")}</div>` : ""}
+        </div><div class="col left">${last ? `<h2>Paychecks</h2><div class="card stack"><div class="soft">All together: ${usd(m.ever.gross)} earned, ${usd(m.ever.gross - m.ever.net)} in taxes, ${usd(m.ever.net)} taken home.</div>${m.stubs.map(x => `<button class="row" style="text-align:left;min-height:44px" data-act="stub" data-id="${x.id}" data-who="${k.id}"><span class="grow"><b style="font-weight:800">${fmtDay(x.day, { month: "long", day: "numeric" })}</b><br><span class="soft">${usd(x.gross)} before taxes</span></span><b style="font-weight:800;color:var(--green)">${usd(x.net)}</b><span class="soft">See it</span></button>`).join("")}</div>` : ""}
         ${m.log.length ? `<h2>Bank history</h2><div class="card">${history(m.log)}</div>` : ""}
-        ${can && priced ? `<button class="btn plain wide" data-act="prices">Change what chores pay</button>` : ""}`;
+        ${can && priced ? `<button class="btn plain wide" data-act="prices">Change what chores pay</button>` : ""}</div></div>`;
     },
     rewards() {
       const k = kid();
       if (!k) return head("Stars to spend", "Rewards shop") + `<div class="card empty">Add a kid to open the shop.</div>`;
       const asked = k.asks.filter(a => a.status === "asked");
       return head(parent() ? `${k.name}'s stars` : "Your stars", "Rewards shop") + kidChips(k) +
-        `<section class="bal">${starSVG(56, "#fff", "var(--ink)")}<div class="grow"><div class="big">${k.stars}</div><div style="font-size:15px;font-weight:700">stars to spend</div></div>
+        `<div class="cols side shop"><div class="col right"><section class="bal">${starSVG(56, "#fff", "var(--ink)")}<div class="grow"><div class="big">${k.stars}</div><div style="font-size:15px;font-weight:700">stars to spend</div></div>
           ${asked[0] ? `<div class="note">Asked for: ${esc(asked[0].name)}</div>` : ""}</section>
-        <h2>Pick a reward</h2><div class="stack">${S.rewards.map(r => { const can = r.cost <= k.stars; return `<div class="item">${icon(r.icon)}${nameBox("editReward", r.id, r.name, r.note)}
+        </div><div class="col left"><h2>Pick a reward</h2><div class="stack list">${S.rewards.map(r => { const can = r.cost <= k.stars; return `<div class="item">${icon(r.icon)}${nameBox("editReward", r.id, r.name, r.note)}
           <button class="btn" style="padding:0 14px" data-act="ask" data-id="${r.id}" data-who="${k.id}"${can ? "" : " disabled"} aria-label="${can ? "Get" : "Not enough stars for"} ${esc(r.name)}, ${many(r.cost, "star")}">${starSVG(16, "currentColor", "currentColor")}${r.cost}</button></div>`; }).join("") || `<div class="card empty">The shop is empty.</div>`}</div>
         ${parent() ? addBtn("addReward", "Add reward") : ""}
-        ${k.asks.length ? `<h2>${parent() ? "Asked for lately" : "What you asked for"}</h2><div class="stack">${k.asks.map(a => `<div class="item">${icon(a.icon)}<div class="grow nm"><b>${esc(a.name)}</b><span class="soft">${many(a.cost, "star")} · ${{ asked: "waiting for a parent", given: "yes!", declined: "not this time, stars returned" }[a.status]}</span></div>
-          ${a.status === "asked" ? `<button class="btn plain" data-act="${parent() ? "approvals" : "takeBack"}" data-id="${a.id}">${parent() ? "Answer" : "Undo"}</button>` : ""}</div>`).join("")}</div>` : ""}`;
+        </div><div class="col right">${k.asks.length ? `<h2>${parent() ? "Asked for lately" : "What you asked for"}</h2><div class="stack">${k.asks.map(a => `<div class="item">${icon(a.icon)}<div class="grow nm"><b>${esc(a.name)}</b><span class="soft">${many(a.cost, "star")} · ${{ asked: "waiting for a parent", given: "yes!", declined: "not this time, stars returned" }[a.status]}</span></div>
+          ${a.status === "asked" ? `<button class="btn plain" data-act="${parent() ? "approvals" : "takeBack"}" data-id="${a.id}">${parent() ? "Answer" : "Undo"}</button>` : ""}</div>`).join("")}</div>` : ""}</div></div>`;
     },
     parents() {
       const P = S.parents.people, list = S.parents.today, shown = list.filter(c => filter === "all" || c.who === filter), can = parent();
@@ -387,10 +446,10 @@ textarea { font: inherit; color: inherit; display: block; width: 100%; min-heigh
         `<div class="two">${P.map(p => { const mine = list.filter(c => c.who === p.id), n = mine.filter(c => c.status !== "todo").length;
           return `<section class="card" style="padding:14px"><div class="row" style="gap:10px;margin-bottom:12px">${avatar(p)}<div class="grow"><b style="font-size:17px;font-weight:800;overflow-wrap:anywhere">${esc(p.name)}</b><div class="soft">${n} of ${mine.length} done</div></div></div><div class="bar thin"><i style="width:${mine.length ? Math.round(n / mine.length * 100) : 0}%"></i></div></section>`; }).join("")}</div>
         ${P.length > 1 ? `<div class="chips" role="group" aria-label="Show">${[["all", P.length === 2 ? "Both" : "All"], ...P.map(p => [p.id, p.name])].map(([id, n]) => `<button class="chip" style="flex:1" data-act="filter" data-id="${id}" aria-pressed="${filter === id}">${esc(n)}</button>`).join("")}</div>` : ""}
-        <div class="stack">${shown.map(c => { const p = P.find(x => x.id === c.who), next = P[(P.indexOf(p) + 1) % P.length];
+        <div class="stack list">${shown.map(c => { const p = P.find(x => x.id === c.who), next = P[(P.indexOf(p) + 1) % P.length];
           return `<div class="item${c.status !== "todo" ? " done" : ""}" style="gap:10px">${icon(c.icon)}${nameBox("chore", c.id, c.name, c.due)}
           <button class="av" style="background:${color(p)};font-size:20px" data-act="handOver" data-id="${c.id}" data-who="${p.id}" aria-label="${esc(c.name)} is ${esc(p.name)}'s.${P.length > 1 ? ` Hand it to ${esc(next.name)}` : ""}"${can && P.length > 1 ? "" : " disabled"}>${esc([...p.name][0].toUpperCase())}</button>${tick(c, p.id, can)}</div>`; }).join("") || `<div class="card empty">Nothing on this list today.</div>`}</div>
-        ${can && P.length > 1 && shown.length ? `<div class="soft" style="text-align:center">Tap an initial to hand that chore over.</div>` : ""}${can ? addBtn("addParentChore", "Add chore") + allBtn() : ""}`;
+        ${can && P.length > 1 && shown.length ? `<div class="soft" style="text-align:center">Tap an initial to hand that chore over.</div>` : ""}${can ? `<div class="actions">${addBtn("addParentChore", "Add chore")}${allBtn()}</div>` : ""}`;
     }
   };
   const TABS = [["today", "Today", CHECK], ["week", "Week", "M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"], ["money", "Money", ICONS.coin[1]], ["rewards", "Rewards", ICONS.gift[1]], ["parents", "Parents", "M9 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6M3 20c0-4 2.5-6 6-6s6 2 6 6M16 5.5a3 3 0 0 1 0 5M18 14.5c2 .8 3 2.7 3 5.5"]];
@@ -407,9 +466,9 @@ textarea { font: inherit; color: inherit; display: block; width: 100%; min-heigh
       return;
     }
     app.innerHTML = (S.version !== VERSION ? `<div class="card row"><div class="grow">A newer version of Chore Champs is out.</div><button class="btn" data-act="reload">Refresh</button></div>` : "") + screens[tab]();
-    $("#nav div").innerHTML = TABS.filter(([id]) => id !== "parents" || S.parents).map(([id, label, d]) => `<button data-act="tab" data-id="${id}"${tab === id ? ' aria-current="page"' : ""}>${line(d)}${label}</button>`).join("");
+    $("#nav div").innerHTML = TABS.filter(([id]) => id !== "parents" || S.parents).map(([id, label, d]) => `<button data-act="tab" data-id="${id}"${tab === id ? ' aria-current="page"' : ""}>${line(d)}${label}</button>`).join("") + `<button class="desk" data-act="account">${avatar(S.me)}<span>Account, log out</span></button>`;
     app.hidden = $("#nav").hidden = false;
-    if (focus) { const el = $(focus); if (el) el.focus({ preventScroll: true }); }
+    if (focus) { const el = [...document.querySelectorAll(focus)].find(x => x.offsetParent); if (el) el.focus({ preventScroll: true }); }
     if (liveSheet && $("#sheet").open) liveSheet();
   }
 
@@ -486,7 +545,7 @@ textarea { font: inherit; color: inherit; display: block; width: 100%; min-heigh
     const open = (c) => S.kids.some(k => k.today.some(x => x.id === c.id && x.status === "todo")) || S.parents.today.some(x => x.id === c.id && x.status === "todo");
     const over = (c) => c.once && c.once <= S.today && !open(c); // a one-time chore everyone has done
     const row = (c) => `<button class="item" style="width:100%" data-act="editFromAll" data-id="${c.id}">${icon(c.icon)}<span class="grow nm"><b>${esc(c.name)}</b><span class="soft">${esc([howOften(c), names(c), c.pay ? usd(c.pay) : "", c.grp === "kid" ? many(c.stars, "star") : ""].filter(Boolean).join(" · "))}<br>${over(c) ? "Finished" : `Next: ${sayDay(nextDay(c))}`}</span></span><span class="soft">Change</span></button>`;
-    const group = (title, list) => list.length ? `<div class="stack"><h2 style="margin:0">${title}</h2>${list.map(row).join("")}</div>` : "";
+    const group = (title, list) => list.length ? `<div class="stack"><h2 style="margin:0">${title}</h2><div class="stack list">${list.map(row).join("")}</div></div>` : "";
     const now = S.chores.filter(c => !over(c));
     sheet("All chores", (group("Kids", now.filter(c => c.grp === "kid")) + group("Parents", now.filter(c => c.grp === "parent")) + group("Finished", S.chores.filter(over)) || `<div class="card empty">No chores yet.</div>`) + addBtn("addChore", "Add chore"), { live: allSheet });
   }

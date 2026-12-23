@@ -29,7 +29,7 @@ You need Node.js 22.19 or newer, and the Cloudflare account you already use.
    ```
    Then on GitHub, open the repo's **Settings → Pages**, choose **Deploy from a branch**, **main**, **/ (root)**, and save. GitHub's free plan only does this for public repos. That's fine here: the repo holds no names, PINs or family data.
 4. **Set up the family.** Open https://gmiller1394.github.io/Chores/ and log in as `admin` with your passcode. Add everyone with a name and PIN, then tap **Start with sample chores**.
-5. **Put it on everyone's phone.** Open the page, then Share → **Add to Home Screen**.
+5. **Put it on everyone's phone.** Open the page, then Share → **Add to Home Screen**. On a computer, open the same address: wide windows get a desktop layout by themselves.
 
 After that, log in with your own name. You only need `admin` if a parent forgets their PIN.
 

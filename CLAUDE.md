@@ -19,6 +19,7 @@ A chore site for one family. Page on GitHub Pages, server on Cloudflare (a Worke
 - **New columns** go in the list after the tables in `makeServer`, with a default, so the live database gains them on the next deploy.
 - **`rev`** counts saves, so a page never replaces newer news with older.
 - `VERSION` must match in `index.html` and `server.js`. Bump both when either changes how they talk. Open pages then show a Refresh button.
+- **One page, two layouts.** Under 1000px wide is the phone layout. From 1000px, one media query moves the tabs to the side and lays each screen out in columns. `.cols`, `.col` and `.actions` do nothing on phones; `.desk` shows only on computers and `.phone` only on phones.
 - Escape all text from people with `esc()` before putting it in HTML.
 
 ## Security
