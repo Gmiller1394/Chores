@@ -1,0 +1,24 @@
+# Cloudflare settings for the Chore Champs server. No secrets in here: the admin passcode is set with
+#   npx wrangler secret put ADMIN_PASSCODE
+name = "chore-champs"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[durable_objects.bindings]]
+name = "HOME"
+class_name = "Home"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Home"]
+
+[vars]
+# Only browsers on these sites may use this server (comma-separated). Your GitHub Pages address, without the /Chores part:
+ALLOWED_ORIGINS = "https://gmiller1394.github.io"
+# The family's time zone: decides when a new day of chores starts.
+TIMEZONE = "America/New_York"
+
+[observability.logs]
+enabled = true
+invocation_logs = true
