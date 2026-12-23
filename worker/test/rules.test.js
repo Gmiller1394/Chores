@@ -150,3 +150,61 @@ test("removing people keeps the chores tidy", () => {
   s = mom.op("removePerson", { id: bobId });
   assert.equal(s.chores.filter(c => c.grp === "kid").length, 0);
 });
+
+test("payday: gross minus taxes goes to the bank, taxes to the family fund, once", () => {
+  const { mom, ann, annId, clock } = setup();
+  const room = ann.sync().state.kids[0].today[4], bed = ann.sync().state.kids[0].today[0]; // $1.50 and $0.50
+  ann.op("check", { chore: room.id, person: annId, on: true });
+  assert.throws(() => mom.op("payday"), /No approved/);
+  mom.op("approveAll", { ids: mom.sync().state.waiting.chores.map(d => d.id) });
+  ann.op("check", { chore: bed.id, person: annId, on: true }); // still waiting: it's for the next paycheck
+  let m = ann.sync().state.kids[0].money;
+  assert.deepEqual([m.next.gross, m.next.lines.map(l => l.cents), m.next.net, m.waiting], [150, [15, 9, 2], 124, 50]);
+  const s = mom.op("payday");
+  assert.throws(() => mom.op("payday"), /No approved/);
+  assert.throws(() => mom.op("check", { chore: room.id, person: annId, on: false }), /already on a paycheck/);
+  m = ann.sync().state.kids[0].money;
+  assert.equal(m.cash, 124);
+  assert.equal(m.next.gross, 0);
+  assert.deepEqual([m.stubs[0].gross, m.stubs[0].net, m.stubs[0].items[0].name], [150, 124, "Tidy your room"]);
+  assert.equal(s.fund.cents, 26);
+  mom.op("removeTax", { id: s.taxes[0].id }); // changing taxes never rewrites an old paycheck
+  assert.equal(ann.sync().state.kids[0].money.stubs[0].lines.length, 3);
+  assert.equal(ann.sync().state.kids[1].money, null);
+  clock.t += 864e5;
+});
+
+test("money can't go below zero, and only parents move it", () => {
+  const { mom, ann, annId, bobId } = setup();
+  mom.op("cash", { person: annId, cents: 1000, note: "Birthday" });
+  assert.throws(() => mom.op("cash", { person: annId, cents: -1001 }), /only has \$10\.00/);
+  assert.equal(mom.op("cash", { person: annId, cents: -400 }).kids[0].money.cash, 600);
+  assert.throws(() => mom.op("cash", { person: annId, cents: 1.5 }), /must be from/);
+  assert.throws(() => mom.op("spendFund", { cents: 1, note: "Pizza" }), /only has/);
+  assert.throws(() => mom.op("saveTax", { name: "Greed", rate: 8000, why: "" }), /90%/);
+  for (const op of ["payday", "cash", "spendFund", "saveTax", "removeTax", "setPay"]) assert.throws(() => ann.op(op, { person: annId, cents: 500 }), /Only a parent/, op);
+  assert.equal(ann.op("goal", { person: annId, name: "Skateboard", cents: 4500 }).kids[0].money.goal.cents, 4500);
+  assert.throws(() => ann.op("goal", { person: bobId, name: "x", cents: 1 }), /your own/);
+});
+
+test("the week lists each day's chores, for parents too", () => {
+  const { ann, annId } = setup();
+  ann.op("check", { chore: ann.sync().state.kids[0].today[0].id, person: annId, on: true });
+  const s = ann.sync().state;
+  assert.deepEqual(s.kids[0].week[2].items.map(i => i.status), ["waiting", "todo", "todo", "todo", "todo"]);
+  assert.equal(s.parents.people[0].week[2].total, 3);
+});
+
+test("a once-a-week chore is kept, and shows up on its day", () => {
+  const { clock, mom, annId } = setup(); // it's Wednesday
+  mom.op("saveChore", { grp: "kid", name: "Wash the car", icon: "car", stars: 4, who: [annId], days: "6" });
+  const due = () => mom.sync().state.kids[0].today.some(c => c.name === "Wash the car");
+  assert.equal(due(), false);
+  assert.ok(mom.sync().state.chores.some(c => c.name === "Wash the car" && c.days === "6"));
+  clock.t += 3 * 864e5;
+  assert.equal(due(), true);
+  clock.t += 864e5;
+  assert.equal(due(), false);
+  clock.t += 6 * 864e5;
+  assert.equal(due(), true);
+});

@@ -5,7 +5,7 @@ A chore site for one family. Page on GitHub Pages, server on Cloudflare (a Worke
 | Path | What it is |
 |---|---|
 | `index.html` | The whole front end: HTML, CSS and JS. No build step, no framework. |
-| `worker/src/server.js` | Every rule: logins, permissions, chores, stars, rewards. |
+| `worker/src/server.js` | Every rule: logins, permissions, chores, stars, rewards, pay, taxes. |
 | `worker/src/index.js` | The Worker and the `Home` Durable Object: CORS, rate limits, transactions, live pushes. |
 | `worker/test/rules.test.js` | Rule tests on an in-memory database. Run `npm test` in `worker/`. |
 
@@ -15,6 +15,8 @@ A chore site for one family. Page on GitHub Pages, server on Cloudflare (a Worke
 - **What `viewFor` leaves out matters:** a kid's view has no sibling balances, no approval list and, if the setting is off, no parents' chores. Hide things there, not in the page.
 - **Each request is one transaction.** `no("message")` refuses with a message for the person and saves nothing. A failed login returns instead of throwing, so its count is kept.
 - **Stars** are a balance on `people`, changed only through `pay()`.
+- **Money** is whole cents, and tax rates are hundredths of a percent (620 is 6.2%). `people.cash` changes only through `moveCash()` and the tax fund through `moveFund()`, so both have a full history. `payday` marks each paid `done` row with its `stub`; a stub keeps its own copy of the tax lines, so changing a tax never rewrites an old paycheck.
+- **New columns** go in the list after the tables in `makeServer`, with a default, so the live database gains them on the next deploy.
 - **`rev`** counts saves, so a page never replaces newer news with older.
 - `VERSION` must match in `index.html` and `server.js`. Bump both when either changes how they talk. Open pages then show a Refresh button.
 - Escape all text from people with `esc()` before putting it in HTML.

@@ -1,4 +1,4 @@
-// Chore Champs: all the rules (logins, permissions, chores, stars, rewards).
+// Chore Champs: all the rules (logins, permissions, chores, stars, rewards, pay and taxes).
 //
 // Everything is decided here, never in the page: the page only draws what viewFor() returns and sends ops.
 // makeServer() gets a SQLite handle shaped like a Durable Object's (sql.exec(query, ...values).toArray()).
@@ -6,7 +6,7 @@
 
 import { createHash, pbkdf2Sync, randomBytes, timingSafeEqual } from "node:crypto";
 
-export const VERSION = "2026-12-22-first"; // must match VERSION in index.html
+export const VERSION = "2026-12-23-paychecks"; // must match VERSION in index.html
 
 const PIN_ROUNDS = 100000;
 const SESSION_DAYS = 90;
@@ -41,12 +41,40 @@ const whole = (v, lo, hi, what) => {
   if (!Number.isInteger(n) || n < lo || n > hi) no(`${what} must be a whole number from ${lo} to ${hi}.`);
   return n;
 };
+const longText = (v, max, what) => { // keeps line breaks
+  const s = String(v ?? "").replace(/\r\n?/g, "\n").replace(/[^\S\n]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  if (s.length > max) no(`${what} is too long.`);
+  return s;
+};
+// Money is always whole cents. Tax rates are hundredths of a percent, so 6.2% is 620.
+const MAX_PAY = 10000, MAX_CASH = 1000000, MAX_RATE = 9000;
+const usd = (c) => (c < 0 ? "-" : "") + "$" + (Math.abs(c) / 100).toFixed(2);
+const cents = (v, lo, hi, what) => {
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < lo || n > hi) no(`${what} must be from ${usd(lo)} to ${usd(hi)}.`);
+  return n;
+};
+/** Splits gross pay into each tax and what's left to take home. */
+function withhold(gross, taxes) {
+  let left = gross;
+  const lines = taxes.map(t => { const c = Math.min(left, Math.round(gross * t.rate / 10000)); left -= c; return { name: t.name, rate: t.rate, cents: c }; });
+  return { gross, lines, tax: gross - left, net: left };
+}
 const iconKey = (v) => (/^[a-z]{1,12}$/.test(String(v)) ? String(v) : "star");
 
-const STARTER_KIDS = [["Make your bed", "bed", 2, ""], ["Clear your dishes", "plate", 2, ""], ["Feed the pet", "bowl", 3, ""],
-  ["Water the plants", "plant", 3, ""], ["Tidy your room", "trash", 5, ""]];
-const STARTER_PARENTS = [["Pack lunches", "lunch", "By 7:30 AM"], ["Take out trash", "trash", "By 8 AM"], ["Buy groceries", "cart", "After work"],
-  ["Cook dinner", "pot", "By 6 PM"], ["Fold laundry", "shirt", "Tonight"]];
+// name, picture, stars, pay in cents, steps
+const STARTER_KIDS = [
+  ["Make your bed", "bed", 2, 50, "Pull up the sheets and blanket\nPut the pillow at the top\nNo toys or clothes left on it"],
+  ["Clear your dishes", "plate", 2, 50, "Scrape food into the trash\nRinse your plate and cup\nPut them in the dishwasher"],
+  ["Feed the pet", "bowl", 3, 75, "One scoop of food\nFresh water in the bowl\nPut the food bag away"],
+  ["Water the plants", "plant", 3, 75, "Feel the soil first\nWater until the soil is damp\nWipe up any drips"],
+  ["Tidy your room", "trash", 5, 150, "Dirty clothes in the hamper\nToys and books put away\nTrash in the trash can\nFloor clear"]];
+const STARTER_PARENTS = [["Pack lunches", "lunch", "By 7:30 AM", "Check for school trips\nRefill water bottles"], ["Take out trash", "trash", "By 8 AM", "Kitchen and bathrooms\nNew bags in every can"],
+  ["Buy groceries", "cart", "After work", "Check the fridge first\nBring the list"], ["Cook dinner", "pot", "By 6 PM", ""], ["Fold laundry", "shirt", "Tonight", "Fold it, then put it away"]];
+const STARTER_TAXES = [
+  ["Income tax", 1000, "Pays for things everyone shares: roads, schools, parks and firefighters."],
+  ["Social Security", 620, "Sends money to grandparents who have retired. One day it can help you too."],
+  ["Medicare", 145, "Helps older people pay for doctors and hospitals."]];
 const STARTER_REWARDS = [["Pick tonight's dessert", "icecream", "Anytime", 15], ["30 min extra screen time", "screen", "Weekends only", 20],
   ["Choose family movie", "movie", "Friday night", 30], ["Stay up 30 min late", "moon", "Needs a parent OK", 40], ["Trip to the park", "tree", "Weekends only", 60]];
 
@@ -66,8 +94,18 @@ export function makeServer({ sql, tz = "America/New_York", adminPasscode = "", n
     `rewards (id TEXT PRIMARY KEY, name TEXT NOT NULL, icon TEXT NOT NULL, note TEXT NOT NULL, cost INTEGER NOT NULL, created INTEGER NOT NULL)`,
     // status: "asked" (stars already taken), "given", or "declined" (stars returned)
     `asks (id TEXT PRIMARY KEY, person TEXT NOT NULL, name TEXT NOT NULL, icon TEXT NOT NULL, cost INTEGER NOT NULL, status TEXT NOT NULL, at INTEGER NOT NULL)`,
-    `settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`
+    `settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
+    `taxes (id TEXT PRIMARY KEY, name TEXT NOT NULL, rate INTEGER NOT NULL, why TEXT NOT NULL, created INTEGER NOT NULL)`,
+    // A paycheck as it was on payday. lines: each tax taken; items: what was paid for.
+    `stubs (id TEXT PRIMARY KEY, person TEXT NOT NULL, day TEXT NOT NULL, first TEXT NOT NULL, last TEXT NOT NULL, gross INTEGER NOT NULL, net INTEGER NOT NULL, lines TEXT NOT NULL, items TEXT NOT NULL, at INTEGER NOT NULL)`,
+    `cash (id TEXT PRIMARY KEY, person TEXT NOT NULL, cents INTEGER NOT NULL, note TEXT NOT NULL, day TEXT NOT NULL, at INTEGER NOT NULL)`,
+    `fund (id TEXT PRIMARY KEY, cents INTEGER NOT NULL, note TEXT NOT NULL, day TEXT NOT NULL, at INTEGER NOT NULL)`
   ]) run(`CREATE TABLE IF NOT EXISTS ${t}`);
+  // Added after the first version. A database that's already in use gains them the next time the server starts.
+  for (const [table, col, def] of [["people", "cash", "INTEGER NOT NULL DEFAULT 0"], ["people", "goal", "TEXT NOT NULL DEFAULT ''"], ["people", "goal_cents", "INTEGER NOT NULL DEFAULT 0"],
+    ["chores", "pay", "INTEGER NOT NULL DEFAULT 0"], ["chores", "steps", "TEXT NOT NULL DEFAULT ''"],
+    ["done", "pay", "INTEGER NOT NULL DEFAULT 0"], ["done", "stub", "TEXT"]]) // stub: the paycheck this chore was paid on
+    if (!all(`SELECT name FROM pragma_table_info('${table}')`).some(c => c.name === col)) run(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
   run("CREATE INDEX IF NOT EXISTS done_day ON done (day)");
   run("CREATE INDEX IF NOT EXISTS done_status ON done (status)");
 
@@ -79,6 +117,34 @@ export function makeServer({ sql, tz = "America/New_York", adminPasscode = "", n
   const chore = (id) => { const c = one("SELECT * FROM chores WHERE id = ? AND ends IS NULL", String(id ?? "")); return c && { ...c, who: JSON.parse(c.who) }; };
   const nextStamp = (table) => Math.max(now(), (one(`SELECT MAX(created) AS m FROM ${table}`).m || 0) + 1); // keeps things in the order they were added
   const pay = (id, n) => run("UPDATE people SET stars = stars + ? WHERE id = ?", n, id);
+
+  // ---------- Money ----------
+  const taxes = () => all("SELECT id, name, rate, why FROM taxes ORDER BY created");
+  // Like stars: a balance on the person, changed only here, with a line in their history each time.
+  function moveCash(id, n, note) {
+    run("UPDATE people SET cash = cash + ? WHERE id = ?", n, id);
+    run("INSERT INTO cash (id, person, cents, note, day, at) VALUES (?, ?, ?, ?, ?, ?)", newId("m"), id, n, note, today(), now());
+  }
+  const moveFund = (n, note) => run("INSERT INTO fund (id, cents, note, day, at) VALUES (?, ?, ?, ?, ?)", newId("f"), n, note, today(), now());
+  const fundTotal = () => one("SELECT COALESCE(SUM(cents), 0) AS n FROM fund").n;
+  // Approved chores that haven't been on a paycheck yet.
+  const unpaid = (id) => all("SELECT d.id, d.day, d.pay, c.name, c.icon FROM done d JOIN chores c ON c.id = d.chore WHERE d.person = ? AND d.status = 'ok' AND d.stub IS NULL AND d.pay > 0 ORDER BY d.day, d.at", id);
+  function itemize(list) {
+    const by = new Map();
+    for (const d of list) { const k = d.name + "|" + d.pay, x = by.get(k) || { name: d.name, icon: d.icon, pay: d.pay, n: 0 }; x.n++; by.set(k, x); }
+    return [...by.values()];
+  }
+  function moneyOf(id, tx) {
+    const list = unpaid(id), p = one("SELECT cash, goal, goal_cents FROM people WHERE id = ?", id);
+    return {
+      cash: p.cash, goal: p.goal ? { name: p.goal, cents: p.goal_cents } : null,
+      next: { ...withhold(list.reduce((s, d) => s + d.pay, 0), tx), items: itemize(list) },
+      waiting: one("SELECT COALESCE(SUM(pay), 0) AS n FROM done WHERE person = ? AND status = 'waiting'", id).n,
+      stubs: all("SELECT id, day, first, last, gross, net, lines, items FROM stubs WHERE person = ? ORDER BY at DESC LIMIT 12", id).map(x => ({ ...x, lines: JSON.parse(x.lines), items: JSON.parse(x.items) })),
+      log: all("SELECT cents, note, day FROM cash WHERE person = ? ORDER BY at DESC LIMIT 15", id),
+      ever: one("SELECT COALESCE(SUM(gross), 0) AS gross, COALESCE(SUM(net), 0) AS net FROM stubs WHERE person = ?", id)
+    };
+  }
 
   // ---------- Logins ----------
   const adminWho = () => "admin:" + sha("admin|" + adminPasscode).slice(0, 24); // changing the passcode ends admin logins
@@ -144,15 +210,19 @@ export function makeServer({ sql, tz = "America/New_York", adminPasscode = "", n
     const doneBy = new Map([...onceDone, ...week].map(d => [`${d.chore}|${d.person}|${d.day}`, d]));
     const onceOn = new Map([...onceDone, ...week].map(d => [`${d.chore}|${d.person}`, d.day]));
     const due = (c, who, day) => isDue(c, who, day, c.once ? onceOn.get(`${c.id}|${who}`) : null);
+    const tx = taxes();
     const row = (c, who) => {
       const d = doneBy.get(`${c.id}|${who}|${t}`);
-      return { id: c.id, name: c.name, icon: c.icon, stars: c.stars, due: c.due, status: d ? d.status : "todo" };
+      return { id: c.id, name: c.name, icon: c.icon, stars: c.stars, due: c.due, pay: d ? d.pay : c.pay, net: withhold(d ? d.pay : c.pay, tx).net, steps: c.steps, days: c.days, once: c.once, status: d ? d.status : "todo" };
     };
     const summary = (p, grp) => {
       const mine = week.filter(d => d.person === p.id), list = chores.filter(c => c.grp === grp);
       return days.map(day => {
-        const n = mine.filter(d => d.day === day).length;
-        return { day, done: n, total: Math.max(n, list.filter(c => due(c, p.id, day)).length) };
+        const did = mine.filter(d => d.day === day), gone = did.filter(d => !list.some(c => c.id === d.chore && due(c, p.id, day)));
+        // every chore that was on that day's list, plus any that were done and have since moved or been changed
+        const items = list.filter(c => due(c, p.id, day)).map(c => { const d = did.find(x => x.chore === c.id); return { name: c.name, icon: c.icon, status: d ? d.status : "todo" }; })
+          .concat(gone.map(d => { const c = one("SELECT name, icon FROM chores WHERE id = ?", d.chore); return { name: c.name, icon: c.icon, status: d.status }; }));
+        return { day, done: did.length, total: items.length, items };
       });
     };
     const kids = people("kid").map(p => {
@@ -163,25 +233,27 @@ export function makeServer({ sql, tz = "America/New_York", adminPasscode = "", n
         waiting: own ? one("SELECT COUNT(*) AS n FROM done WHERE person = ? AND status = 'waiting'", p.id).n : 0,
         stars: own ? p.stars : null, // brothers and sisters don't see each other's balance
         today: own ? chores.filter(c => c.grp === "kid" && due(c, p.id, t)).map(c => row(c, p.id)) : [],
+        money: own ? moneyOf(p.id, tx) : null,
         asks: own ? all("SELECT id, name, icon, cost, status, at FROM asks WHERE person = ? ORDER BY at DESC LIMIT 5", p.id) : []
       };
     });
     const view = {
       version: VERSION, rev: Number((one("SELECT value FROM settings WHERE key = 'rev'") || {}).value || 0), tz, today: t, week: days, me: { id: me.id, name: me.name, role: me.role, color: me.color, admin: me.admin },
       settings: { approve: setting("approve"), kidsSeeParents: setting("kidsSeeParents") },
-      kids, rewards: all("SELECT id, name, icon, note, cost FROM rewards ORDER BY cost, created"), parents: null
+      kids, rewards: all("SELECT id, name, icon, note, cost FROM rewards ORDER BY cost, created"), parents: null,
+      taxes: tx, fund: { cents: fundTotal(), log: all("SELECT cents, note, day FROM fund ORDER BY at DESC LIMIT 10") }
     };
     if (parent || view.settings.kidsSeeParents) {
-      const list = people("parent").map(({ id, name, color }) => ({ id, name, color }));
+      const list = people("parent").map(p => ({ id: p.id, name: p.name, color: p.color, week: summary(p, "parent") }));
       view.parents = { people: list, today: list.flatMap(p => chores.filter(c => c.grp === "parent" && due(c, p.id, t)).map(c => ({ ...row(c, p.id), who: p.id, at: c.created })))
         .sort((a, b) => a.at - b.at) };
     }
     if (parent) {
       view.waiting = {
-        chores: all("SELECT d.id, d.person, d.day, d.stars, c.name, c.icon FROM done d JOIN chores c ON c.id = d.chore WHERE d.status = 'waiting' ORDER BY d.at"),
+        chores: all("SELECT d.id, d.person, d.day, d.stars, d.pay, c.name, c.icon FROM done d JOIN chores c ON c.id = d.chore WHERE d.status = 'waiting' ORDER BY d.at"),
         asks: all("SELECT id, person, name, icon, cost FROM asks WHERE status = 'asked' ORDER BY at")
       };
-      view.chores = chores.filter(c => !c.ends).map(({ id, grp, name, icon, stars, due, who, days, once }) => ({ id, grp, name, icon, stars, due, who, days, once }));
+      view.chores = chores.filter(c => !c.ends).map(({ id, grp, name, icon, stars, due, who, days, once, pay, steps }) => ({ id, grp, name, icon, stars, due, who, days, once, pay, steps }));
     }
     return view;
   }
@@ -203,11 +275,12 @@ export function makeServer({ sql, tz = "America/New_York", adminPasscode = "", n
         const last = c.once ? one("SELECT day FROM done WHERE chore = ? AND person = ?", c.id, p.id) : null;
         if (!isDue(c, p.id, t, last && last.day)) no("That chore isn't on today's list.");
         const auto = c.grp === "parent" || me.role === "parent" || !setting("approve");
-        run("INSERT INTO done (id, chore, person, day, stars, status, ok_by, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-          newId("d"), c.id, p.id, t, c.stars, auto ? "ok" : "waiting", auto ? (me.role === "parent" ? me.id : "auto") : "", now());
+        run("INSERT INTO done (id, chore, person, day, stars, pay, status, ok_by, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          newId("d"), c.id, p.id, t, c.stars, c.pay, auto ? "ok" : "waiting", auto ? (me.role === "parent" ? me.id : "auto") : "", now());
         if (auto) pay(p.id, c.stars);
         return;
       }
+      if (d.stub) no("That one was already on a paycheck.");
       if (d.status === "ok" && me.role !== "parent") {
         if (d.ok_by !== "auto") no("A parent already checked this one.");
         if (p.stars < d.stars) no("You already spent those stars.");
@@ -261,13 +334,73 @@ export function makeServer({ sql, tz = "America/New_York", adminPasscode = "", n
       if (!who.length) no("Pick who does this chore.");
       if (grp === "parent") who.length = 1;
       const name = text(a.name, 60, "The chore's name"), due = text(a.due, 30), stars = grp === "kid" ? whole(a.stars, 0, 100, "Stars") : 0;
+      // a page from before pay existed doesn't send these: leave them as they were
+      const pay = grp !== "kid" ? 0 : a.pay === undefined ? (old ? old.pay : 0) : cents(a.pay, 0, MAX_PAY, "Pay");
+      const steps = a.steps === undefined ? (old ? old.steps : "") : longText(a.steps, 600, "The list of steps");
       const once = a.once ? String(a.once) : null;
       if (once && (!/^\d{4}-\d\d-\d\d$/.test(once) || isNaN(Date.parse(once)))) no("Pick a day for this chore.");
       const days = once ? "" : [...new Set(String(a.days ?? "").replace(/[^0-6]/g, ""))].sort().join("");
       if (!once && !days) no("Pick at least one day.");
-      if (old) run("UPDATE chores SET name = ?, icon = ?, stars = ?, due = ?, who = ?, days = ?, once = ? WHERE id = ?", name, iconKey(a.icon), stars, due, JSON.stringify(who), days, once, old.id);
-      else addChore(grp, name, iconKey(a.icon), stars, due, who, days, once);
+      if (old) run("UPDATE chores SET name = ?, icon = ?, stars = ?, due = ?, who = ?, days = ?, once = ?, pay = ?, steps = ? WHERE id = ?", name, iconKey(a.icon), stars, due, JSON.stringify(who), days, once, pay, steps, old.id);
+      else addChore({ grp, name, icon: iconKey(a.icon), stars, due, who, days, once, pay, steps });
     },
+    // Pay for many chores at once: [{ id, pay }].
+    setPay(me, a) {
+      needParent(me);
+      for (const x of (Array.isArray(a.list) ? a.list : []).slice(0, 300)) {
+        const c = chore(x && x.id);
+        if (c && c.grp === "kid") run("UPDATE chores SET pay = ? WHERE id = ?", cents(x.pay, 0, MAX_PAY, `Pay for ${c.name}`), c.id);
+      }
+    },
+    // Every kid's approved chores become a paycheck: tax goes to the family fund, the rest to their bank.
+    payday(me) {
+      needParent(me);
+      const tx = taxes();
+      let paid = 0, tax = 0;
+      for (const p of people("kid")) {
+        const list = unpaid(p.id);
+        if (!list.length) continue;
+        const w = withhold(list.reduce((s, d) => s + d.pay, 0), tx), id = newId("s");
+        run("INSERT INTO stubs (id, person, day, first, last, gross, net, lines, items, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          id, p.id, today(), list[0].day, list[list.length - 1].day, w.gross, w.net, JSON.stringify(w.lines), JSON.stringify(itemize(list)), now());
+        for (const d of list) run("UPDATE done SET stub = ? WHERE id = ?", id, d.id);
+        moveCash(p.id, w.net, "Paycheck");
+        tax += w.tax; paid++;
+      }
+      if (!paid) no("No approved chores to pay for yet.");
+      if (tax) moveFund(tax, "Taxes from payday"); // one line, so it doesn't show who earned what
+    },
+    // Real money handed over (minus), or birthday money and such put in (plus).
+    cash(me, a) {
+      needParent(me);
+      const p = someKid(a.person), n = cents(a.cents, -MAX_CASH, MAX_CASH, "The amount"), has = one("SELECT cash FROM people WHERE id = ?", p.id).cash;
+      if (!n) no("Enter an amount.");
+      if (has + n < 0) no(`${p.name} only has ${usd(has)}.`);
+      moveCash(p.id, n, text(a.note, 60) || (n < 0 ? "Cash paid out" : "Money added"));
+    },
+    // What a kid is saving for. An empty name clears it.
+    goal(me, a) {
+      const p = someKid(a.person);
+      if (me.role !== "parent" && me.id !== p.id) no("You can only set your own goal.");
+      const name = text(a.name, 40);
+      run("UPDATE people SET goal = ?, goal_cents = ? WHERE id = ?", name, name ? cents(a.cents, 1, MAX_CASH, "The price") : 0, p.id);
+    },
+    spendFund(me, a) {
+      needParent(me);
+      const n = cents(a.cents, 1, MAX_CASH, "The amount"), has = fundTotal();
+      if (n > has) no(`The family fund only has ${usd(has)}.`);
+      moveFund(-n, text(a.note, 60, "What it's for"));
+    },
+    saveTax(me, a) {
+      needParent(me);
+      const v = [text(a.name, 30, "The tax's name"), whole(a.rate, 0, MAX_RATE, "The rate"), text(a.why, 160)];
+      const others = taxes().filter(t => t.id !== a.id);
+      if (others.reduce((s, t) => s + t.rate, v[1]) > MAX_RATE) no("All the taxes together can't be more than 90%.");
+      if (!a.id) { if (others.length >= 8) no("That's plenty of taxes."); run("INSERT INTO taxes (name, rate, why, id, created) VALUES (?, ?, ?, ?, ?)", ...v, newId("t"), nextStamp("taxes")); return; }
+      if (!one("SELECT id FROM taxes WHERE id = ?", String(a.id))) no("That tax isn't there anymore.");
+      run("UPDATE taxes SET name = ?, rate = ?, why = ? WHERE id = ?", ...v, String(a.id));
+    },
+    removeTax(me, a) { needParent(me); run("DELETE FROM taxes WHERE id = ?", String(a.id)); },
     removeChore(me, a) {
       needParent(me);
       run("UPDATE chores SET ends = ? WHERE id = ? AND ends IS NULL", today(), String(a.id));
@@ -322,6 +455,8 @@ export function makeServer({ sql, tz = "America/New_York", adminPasscode = "", n
       }
       run("DELETE FROM done WHERE person = ?", p.id);
       run("DELETE FROM asks WHERE person = ?", p.id);
+      run("DELETE FROM stubs WHERE person = ?", p.id);
+      run("DELETE FROM cash WHERE person = ?", p.id);
       run("DELETE FROM sessions WHERE who = ?", p.id);
       run("DELETE FROM people WHERE id = ?", p.id);
     },
@@ -342,19 +477,27 @@ export function makeServer({ sql, tz = "America/New_York", adminPasscode = "", n
       if (one("SELECT id FROM chores WHERE ends IS NULL")) no("You already have chores.");
       const kids = people("kid").map(p => p.id), par = people("parent").map(p => p.id);
       if (!kids.length && !par.length) no("Add your family first.");
-      if (kids.length) for (const [name, icon, stars, due] of STARTER_KIDS) addChore("kid", name, icon, stars, due, kids, "0123456", null);
-      if (par.length) STARTER_PARENTS.forEach(([name, icon, due], i) => addChore("parent", name, icon, 0, due, [par[i % par.length]], "0123456", null));
+      if (kids.length) for (const [name, icon, stars, pay, steps] of STARTER_KIDS) addChore({ grp: "kid", name, icon, stars, pay, steps, who: kids });
+      if (par.length) STARTER_PARENTS.forEach(([name, icon, due, steps], i) => addChore({ grp: "parent", name, icon, due, steps, who: [par[i % par.length]] }));
       if (!one("SELECT id FROM rewards")) for (const [name, icon, note, cost] of STARTER_REWARDS) ops.saveReward(me, { name, icon, note, cost });
     }
   };
-  function addChore(grp, name, icon, stars, due, who, days, once) {
-    run("INSERT INTO chores (id, grp, name, icon, stars, due, who, days, once, starts, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      newId("c"), grp, name, icon, stars, due, JSON.stringify(who), days, once, today(), nextStamp("chores"));
+  function addChore({ grp, name, icon, stars = 0, due = "", who, days = "0123456", once = null, pay = 0, steps = "" }) {
+    run("INSERT INTO chores (id, grp, name, icon, stars, due, who, days, once, pay, steps, starts, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      newId("c"), grp, name, icon, stars, due, JSON.stringify(who), days, once, pay, steps, today(), nextStamp("chores"));
   }
   function setPin(p, pin, keepHash) { // and log them out everywhere else
     const salt = randomBytes(16).toString("hex");
     run("UPDATE people SET salt = ?, pin = ? WHERE id = ?", salt, pinHash(checkPin(pin, p.role), salt), p.id);
     run("DELETE FROM sessions WHERE who = ? AND hash <> ?", p.id, keepHash);
+  }
+
+  if (!one("SELECT key FROM settings WHERE key = 'taxes_added'")) { // once, so a family that removes them all stays tax-free
+    for (const [name, rate, why] of STARTER_TAXES) run("INSERT INTO taxes (id, name, rate, why, created) VALUES (?, ?, ?, ?, ?)", newId("t"), name, rate, why, nextStamp("taxes"));
+    // sample chores added before steps existed get them too, unless someone wrote their own
+    for (const [name, , , , steps] of STARTER_KIDS) run("UPDATE chores SET steps = ? WHERE grp = 'kid' AND name = ? AND steps = ''", steps, name);
+    for (const [name, , , steps] of STARTER_PARENTS) run("UPDATE chores SET steps = ? WHERE grp = 'parent' AND name = ? AND steps = ''", steps, name);
+    run("INSERT INTO settings (key, value) VALUES ('taxes_added', '1')");
   }
 
   /** Answers one request. Throws on a bug (the caller rolls back); refusals throw Oops, also rolled back. */

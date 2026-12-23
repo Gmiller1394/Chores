@@ -49,7 +49,7 @@ svg { display: block; flex-shrink: 0; }
 .bar.thin { height: 10px; background: var(--fill); } .bar.thin i { background: var(--green); }
 .item { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 20px; padding: 12px 14px; box-shadow: 0 2px 0 var(--line); }
 .item.done .ic, .item.done .nm { opacity: .65; } .item.done .nm b { text-decoration: line-through; }
-.nm { text-align: left; } .nm b { display: block; font-weight: 800; font-size: 16.5px; line-height: 1.25; overflow-wrap: anywhere; }
+.nm { text-align: left; } .nm .soft { display: block; } .nm b { display: block; font-weight: 800; font-size: 16.5px; line-height: 1.25; overflow-wrap: anywhere; }
 .ic { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .tick { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--ring); color: var(--ring); background: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .tick[aria-pressed=true] { background: var(--green); border-color: var(--green); color: #fff; }
@@ -68,7 +68,7 @@ button.stat.hot { background: var(--gold); } button.stat.hot span { color: var(-
 .empty { text-align: center; color: var(--soft); font-weight: 700; padding: 24px 16px; }
 nav { position: fixed; inset: auto 0 0; background: #fff; border-top: 1px solid var(--line); }
 nav div { max-width: 480px; margin: 0 auto; display: flex; justify-content: space-around; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
-nav button { min-width: 64px; padding: 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; color: var(--soft); }
+nav button { flex: 1; min-width: 0; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; color: var(--soft); }
 nav button[aria-current] { color: var(--blue); font-weight: 800; }
 dialog { border: 0; border-radius: 24px; padding: 0; width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); color: var(--ink); background: var(--bg); overflow-y: auto; }
 dialog::backdrop { background: rgba(27, 35, 64, .5); }
@@ -86,6 +86,17 @@ input:not([type=checkbox], [type=radio]) { display: block; width: 100%; height: 
 .err { color: #B3261E; font-weight: 800; font-size: 14px; margin: 0; }
 #login { max-width: 360px; margin: 0 auto; padding: 12vh 24px 40px; display: flex; flex-direction: column; gap: 18px; } #login img { width: 84px; height: 84px; }
 #toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: #fff; border-radius: 16px; padding: 12px 18px; font-weight: 700; font-size: 15px; width: max-content; max-width: calc(100vw - 40px); margin: 0; border: 0; inset-inline-end: auto; top: auto; }
+.me-wrap { position: relative; } .me-wrap .gear { position: absolute; right: -4px; bottom: -4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(27,35,64,.3); pointer-events: none; }
+.bank { background: var(--green); color: #fff; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 14px; } .bank .big { font-size: 40px; }
+.bank .bar { background: rgba(0,0,0,.2); }
+.lines { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; margin: 0; } .lines dt { overflow-wrap: anywhere; } .lines dd { margin: 0; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.lines .minus { color: #B3261E; } .lines .sum { border-top: 2px solid var(--line); padding-top: 8px; font-weight: 800; } .lines .soft { font-weight: 600; }
+.split { display: flex; height: 28px; border-radius: 10px; overflow: hidden; font-size: 13px; font-weight: 800; } .split i { font-style: normal; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; }
+.link { min-height: 44px; font-weight: 800; color: var(--blue); }
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; counter-reset: s; } .steps li { display: flex; gap: 10px; counter-increment: s; } .steps li::before { content: counter(s); width: 26px; height: 26px; border-radius: 50%; background: #D9E4FF; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+textarea { font: inherit; color: inherit; display: block; width: 100%; min-height: 110px; margin-top: 6px; border: 2px solid var(--ring); border-radius: 14px; background: #fff; padding: 12px 14px; font-size: 16px; font-weight: 600; resize: vertical; }
+.payrow { display: grid; grid-template-columns: minmax(0, 1fr) 110px; align-items: center; gap: 12px; } .payrow input { margin: 0 !important; }
+.week button { width: 100%; font: inherit; color: inherit; } .stat .big { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -111,7 +122,7 @@ input:not([type=checkbox], [type=radio]) { display: block; width: 100%; height: 
   const SERVER_URL = "https://chore-champs.gmiller1394.workers.dev";
   // A page opened at http://localhost uses the test server (npx wrangler dev) and its own test data, never the real one.
   const API_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? "http://localhost:8787" : SERVER_URL;
-  const VERSION = "2026-12-22-first"; // must match VERSION in worker/src/server.js
+  const VERSION = "2026-12-23-paychecks"; // must match VERSION in worker/src/server.js
   const KEY = "chore-champs"; // this site shares its address, and so its storage, with other gmiller1394.github.io pages
 
   // ---------- Drawings ----------
@@ -141,7 +152,7 @@ input:not([type=checkbox], [type=radio]) { display: block; width: 100%; height: 
   };
   const COLORS = [["Yellow", "#FFC93C"], ["Blue", "#9DC0FF"], ["Peach", "#F7B8A0"], ["Purple", "#D5C4FF"], ["Teal", "#8ADBD3"], ["Green", "#BFE08A"], ["Pink", "#FFB3D1"], ["Gray", "#D3D8E6"]];
   const line = (d, n = 24) => `<svg class="line" width="${n}" height="${n}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  const CHECK = "M5 12l5 5L20 7", CLOSE = "M6 6l12 12M18 6L6 18", PLUS = "M12 5v14M5 12h14", CLOCK = "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 8v4l3 2";
+  const CHECK = "M5 12l5 5L20 7", CLOSE = "M6 6l12 12M18 6L6 18", PLUS = "M12 5v14M5 12h14", GEAR = "M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4M9 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4", CLOCK = "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 8v4l3 2";
   const starSVG = (n, fill = "var(--gold)", stroke = "#E0A400") => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.star[1]}" fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
 
   // ---------- Little helpers ----------
@@ -149,6 +160,10 @@ input:not([type=checkbox], [type=radio]) { display: block; width: 100%; height: 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const many = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
   const fmtDay = (day, o) => new Date(day + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...o });
+  const usd = (c) => (c < 0 ? "−" : "") + "$" + (Math.abs(c) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const pct = (rate) => +(rate / 100).toFixed(2) + "%";
+  const toCents = (v) => (String(v).trim() === "" ? 0 : Math.round(Number(v) * 100));
+  const inDollars = (c) => (c / 100).toFixed(2);
   const store = {
     get(k) { try { return localStorage.getItem(`${KEY}-${k}`) || ""; } catch (e) { return ""; } },
     set(k, v) { try { v ? localStorage.setItem(`${KEY}-${k}`, v) : localStorage.removeItem(`${KEY}-${k}`); } catch (e) { /* private browsing: it lasts until the tab closes */ } }
@@ -262,13 +277,14 @@ input:not([type=checkbox], [type=radio]) { display: block; width: 100%; height: 
   // ---------- Screens ----------
   const kid = () => S.kids.find(k => k.id === (parent() ? kidId : S.me.id)) || S.kids[0];
   const head = (sub, title, right = "") => `<header class="row">
-    <button class="av me" style="background:${color(S.me)}" data-act="account" aria-label="Your account">${esc([...S.me.name][0].toUpperCase())}</button>
+    <div class="me-wrap"><button class="av me" style="background:${color(S.me)}" data-act="account" aria-label="Your account and log out">${esc([...S.me.name][0].toUpperCase())}</button><span class="gear">${line(GEAR, 16)}</span></div>
     <div class="grow"><div class="soft" style="font-weight:700">${esc(sub)}</div><h1>${esc(title)}</h1></div>${right}</header>`;
   const kidChips = (now) => parent() && S.kids.length > 1 ? `<div class="chips" role="group" aria-label="Whose">${S.kids.map(k => `<button class="chip" data-act="kid" data-id="${k.id}" aria-pressed="${k.id === now.id}">${esc(k.name)}</button>`).join("")}</div>` : "";
   const addBtn = (what, label) => `<button class="btn plain wide" data-act="${what}">${line(PLUS, 18)}${label}</button>`;
+  const allBtn = () => parent() && S.chores.length ? `<button class="btn plain wide" data-act="allChores">See all ${many(S.chores.length, "chore")}</button>` : "";
   const starsPill = (n) => `<div class="pill" aria-label="${many(n, "star")}">${starSVG(22)}<span style="font-size:18px">${n}</span></div>`;
-  // A parent can tap a name to change it; for a kid it's just the name.
-  const nameBox = (what, id, name, note) => { const t = parent() ? "button" : "div"; return `<${t} class="grow nm"${parent() ? ` data-act="${what}" data-id="${id}" aria-label="Change ${esc(name)}"` : ""}><b>${esc(name)}</b><span class="soft">${esc(note)}</span></${t}>`; };
+  // Tapping a chore's name opens its details, for everyone. A reward's name opens the form, for parents.
+  const nameBox = (what, id, name, note) => { const can = parent() || what === "chore", t = can ? "button" : "div"; return `<${t} class="grow nm"${can ? ` data-act="${what}" data-id="${id}" aria-label="${what === "chore" ? "Details of" : "Change"} ${esc(name)}"` : ""}><b>${esc(name)}</b><span class="soft">${esc(note)}</span></${t}>`; };
   function tick(c, who, can) {
     const on = c.status !== "todo", wait = c.status === "waiting";
     return `<button class="tick${wait ? " wait" : ""}" data-act="check" data-id="${c.id}" data-who="${who}" aria-pressed="${on}" aria-label="${esc(c.name)}: done"${can ? "" : " disabled"}>${line(wait ? CLOCK : CHECK, 22)}</button>`;
@@ -281,6 +297,31 @@ input:not([type=checkbox], [type=radio]) { display: block; width: 100%; height: 
         <button class="btn plain" data-act="account">Add more people</button>` : `<button class="btn" data-act="account">Add people</button>`}</div>`;
   }
 
+  // On a kid's day: what the grown-ups are doing today.
+  function parentsPeek() {
+    if (!S.parents || !S.parents.today.length) return "";
+    return `<h2>What the parents are doing</h2><button class="card stack" style="text-align:left" data-act="tab" data-id="parents">${S.parents.people.map(p => {
+      const mine = S.parents.today.filter(c => c.who === p.id), n = mine.filter(c => c.status !== "todo").length;
+      return `<span class="row">${avatar(p)}<span class="grow"><b style="font-weight:800">${esc(p.name)}</b><br><span class="soft">${n} of ${many(mine.length, "chore")} done today</span></span></span>`;
+    }).join("")}<span style="color:var(--blue);font-weight:800;font-size:15px">See their chores</span></button>`;
+  }
+  // Pay, each tax taken out, and what's left.
+  const payLines = (w, items = []) => `<dl class="lines">${items.map(i => `<dt>${esc(i.name)}${i.n > 1 ? ` <span class="soft">${i.n} × ${usd(i.pay)}</span>` : ""}</dt><dd>${usd(i.n * i.pay)}</dd>`).join("")}
+    <dt class="${items.length ? "sum" : ""}">Pay before taxes</dt><dd class="${items.length ? "sum" : ""}">${usd(w.gross)}</dd>
+    ${w.lines.map(l => `<dt>${esc(l.name)} <span class="soft">${pct(l.rate)}</span></dt><dd class="minus">${usd(-l.cents)}</dd>`).join("")}
+    <dt class="sum">You take home</dt><dd class="sum" style="color:var(--green);font-size:20px">${usd(w.net)}</dd></dl>`;
+  const splitBar = (gross, net) => { const t = gross ? Math.round((gross - net) / gross * 100) : 0; return `<div class="split" role="img" aria-label="${100 - t}% take-home, ${t}% taxes"><i style="flex:${100 - t};background:var(--green);color:#fff">${100 - t}% yours</i>${t ? `<i style="flex:${t};background:var(--gold)">${t >= 12 ? `${t}% tax` : ""}</i>` : ""}</div>`; };
+  const history = (log) => `<dl class="lines">${log.map(x => `<dt>${esc(x.note)} <span class="soft">${fmtDay(x.day, { month: "short", day: "numeric" })}</span></dt><dd style="color:${x.cents < 0 ? "#B3261E" : "var(--green)"}">${x.cents > 0 ? "+" : ""}${usd(x.cents)}</dd>`).join("")}</dl>`;
+  const weekCard = (p, note) => {
+    const done = p.week.reduce((s, d) => s + d.done, 0), total = p.week.reduce((s, d) => s + d.total, 0);
+    return `<section class="card"><div class="row">${avatar(p)}<div class="grow"><b style="font-size:17px;font-weight:800">${esc(p.name)}</b><div class="soft">${done} of ${many(total, "chore")}${note}</div></div>
+      <div class="big" style="font-size:20px;color:var(--blue)">${total ? Math.round(done / total * 100) : 0}%</div></div>
+      <div class="week">${p.week.map((d, i) => {
+        const later = d.day > S.today, cls = later || !d.total ? "" : !d.done ? "none" : d.done >= d.total ? "full" : "some";
+        return `<button data-act="day" data-id="${p.id}" data-who="${d.day}" aria-label="${esc(p.name)}, ${fmtDay(d.day, { weekday: "long" })}: ${d.done} of ${d.total}"><div class="day ${cls}">${cls ? d.done : ""}</div>${"MTWTFSS"[i]}</button>`;
+      }).join("")}</div></section>`;
+  };
+
   const screens = {
     today() {
       const k = kid(), date = fmtDay(S.today, { weekday: "long", month: "short", day: "numeric" });
@@ -289,29 +330,43 @@ input:not([type=checkbox], [type=radio]) { display: block; width: 100%; height: 
       const cheer = n === total ? "All done! Amazing work today." : n && n >= total - 2 ? "Almost there, keep going!" : "You can do it!";
       return head(date, parent() ? `${k.name}'s day` : `Hi, ${k.name}!`, starsPill(k.stars)) + kidChips(k) + (total ? `<section class="hero">
           <div class="row" style="justify-content:space-between"><div class="big" style="font-size:24px">${n} of ${total} done</div><div style="font-size:14px;font-weight:700">+${done.reduce((s, c) => s + c.stars, 0)} stars today</div></div>
-          <div class="bar"><i style="width:${Math.round(n / total * 100)}%"></i></div><div>${cheer}</div></section>
-        <h2>Today's chores</h2><div class="stack">${list.map(c => `<div class="item${c.status !== "todo" ? " done" : ""}">${icon(c.icon)}${nameBox("editChore", c.id, c.name, [many(c.stars, "star"), c.status === "waiting" ? "waiting for a parent" : c.due].filter(Boolean).join(" · "))}${tick(c, k.id, true)}</div>`).join("")}</div>`
-        : S.chores && !S.chores.length ? welcome() : `<div class="card empty">No chores today. Enjoy it!</div>`) + (parent() && S.chores.length ? addBtn("addChore", "Add chore") : "");
+          <div class="bar"><i style="width:${Math.round(n / total * 100)}%"></i></div><div class="row" style="justify-content:space-between"><span>${cheer}</span>${list.some(c => c.pay) ? `<b style="font-weight:800;white-space:nowrap">${usd(done.reduce((s, c) => s + c.pay, 0))} earned</b>` : ""}</div></section>
+        <h2>Today's chores</h2><div class="stack">${list.map(c => `<div class="item${c.status !== "todo" ? " done" : ""}">${icon(c.icon)}${nameBox("chore", c.id, c.name, [c.pay ? usd(c.pay) : "", many(c.stars, "star"), c.status === "waiting" ? "waiting for a parent" : c.due].filter(Boolean).join(" · "))}${tick(c, k.id, true)}</div>`).join("")}</div>`
+        : S.chores && !S.chores.length ? welcome() : `<div class="card empty">No chores today. Enjoy it!</div>`) + (parent() && S.chores.length ? addBtn("addChore", "Add chore") + allBtn() : "") + (parent() ? "" : parentsPeek());
     },
     week() {
       const fmt = (d) => fmtDay(d, { month: "short", day: "numeric" }), sum = (f) => S.kids.reduce((s, k) => s + f(k), 0);
       const todo = parent() ? S.waiting.chores.length + S.waiting.asks.length : sum(k => k.waiting);
       const third = `<div class="big">${todo}</div><span>${parent() ? "to approve" : "waiting"}</span>`;
-      const letters = ["M", "T", "W", "T", "F", "S", "S"];
       return head(`${fmt(S.week[0])} – ${fmt(S.week[6])}`, "This week", parent() ? `<button class="btn" data-act="addChore">${line(PLUS, 18)}Add chore</button>` : "") +
         `<div class="stats"><div class="stat"><div class="big">${sum(k => k.week.reduce((s, d) => s + d.done, 0))}</div><span>chores done</span></div>
           <div class="stat"><div class="big">${sum(k => k.earned)}</div><span>stars earned</span></div>
           ${parent() ? `<button class="stat${todo ? " hot" : ""}" data-act="approvals">${third}</button>` : `<div class="stat">${third}</div>`}</div>` +
-        (parent() && !S.chores.length ? welcome() : "") +
-        S.kids.map(k => {
-          const done = k.week.reduce((s, d) => s + d.done, 0), total = k.week.reduce((s, d) => s + d.total, 0);
-          return `<section class="card"><div class="row">${avatar(k)}<div class="grow"><b style="font-size:17px;font-weight:800">${esc(k.name)}</b><div class="soft">${done} of ${many(total, "chore")} · ${many(k.earned, "star")}</div></div>
-            <div class="big" style="font-size:20px;color:var(--blue)">${total ? Math.round(done / total * 100) : 0}%</div></div>
-            <div class="week">${k.week.map((d, i) => {
-              const later = d.day > S.today, cls = later || !d.total ? "" : !d.done ? "none" : d.done >= d.total ? "full" : "some";
-              return `<div aria-label="${fmtDay(d.day, { weekday: "long" })}: ${d.done} of ${d.total}"><div class="day ${cls}">${cls ? d.done : ""}</div>${letters[i]}</div>`;
-            }).join("")}</div></section>`;
-        }).join("");
+        (parent() && !S.chores.length ? welcome() : allBtn()) +
+        S.kids.map(k => weekCard(k, ` · ${many(k.earned, "star")}`)).join("") +
+        (S.parents && S.parents.people.length ? `<h2>Parents</h2>${S.parents.people.map(p => weekCard(p, "")).join("")}` : "") + `<div class="soft" style="text-align:center">Tap a day to see its chores.</div>`;
+    },
+    money() {
+      const k = kid();
+      if (!k) return head("Pay and taxes", "Money") + `<div class="card empty">Add a kid to start paying them.</div>`;
+      const m = k.money, w = m.next, can = parent(), g = m.goal, priced = S.kids.some(x => x.today.some(c => c.pay)) || (S.chores || []).some(c => c.pay);
+      const owed = can ? S.kids.reduce((s, x) => s + x.money.next.gross, 0) : 0, last = m.stubs[0];
+      return head(can ? `${k.name}'s money` : "Pay, taxes and savings", "Money") + kidChips(k) +
+        `<section class="bank"><div class="row" style="align-items:flex-start"><div class="grow"><div style="font-weight:700">In the bank</div><div class="big">${usd(m.cash)}</div></div>
+            <button class="btn plain" data-act="goal" data-id="${k.id}">${g ? "Change goal" : "Set a goal"}</button></div>
+          ${g ? `<div><div class="row" style="justify-content:space-between;margin-bottom:6px;font-weight:700"><span class="grow">Saving for ${esc(g.name)}</span><span>${usd(g.cents)}</span></div>
+            <div class="bar"><i style="width:${Math.min(100, Math.max(0, Math.floor(m.cash / g.cents * 100)))}%"></i></div><div style="margin-top:6px;font-size:15px">${m.cash >= g.cents ? "You made it! You have enough." : `${usd(g.cents - m.cash)} to go`}</div></div>` : ""}</section>
+        ${can ? `<div class="two"><button class="btn" data-act="payday"${owed ? "" : " disabled"}>Run payday</button><button class="btn plain" data-act="cash" data-id="${k.id}">Cash in or out</button></div>` : ""}
+        ${can && !priced ? `<section class="card stack"><h2>Set what each chore pays</h2><div class="soft">Your chores only earn stars right now. Give them a price to start paychecks.</div><button class="btn" data-act="prices">Set pay</button></section>` : ""}
+        <section class="card stack"><h2>Next paycheck</h2>${w.gross ? splitBar(w.gross, w.net) + payLines(w, w.items) : `<div class="soft">Nothing yet. Approved chores that pay money show up here.</div>`}
+          ${m.waiting ? `<div class="soft">Plus ${usd(m.waiting)} waiting for a parent to approve.</div>` : ""}</section>
+        <h2>Where the taxes go</h2><div class="stack">${S.taxes.map(t => `<div class="card"><div class="row"><b class="grow" style="font-weight:800">${esc(t.name)}</b><b class="big" style="font-size:20px;color:var(--blue)">${pct(t.rate)}</b></div><div class="soft" style="font-size:15px">${esc(t.why)}</div>${can ? `<button class="link" data-act="tax" data-id="${t.id}">Change</button>` : ""}</div>`).join("") || `<div class="card empty">No taxes in this house.</div>`}</div>
+        ${can ? addBtn("addTax", "Add a tax") : ""}
+        <section class="card stack"><div class="row"><h2 class="grow" style="margin:0">Family tax fund</h2><div class="big" style="font-size:24px">${usd(S.fund.cents)}</div></div><div class="soft">Everyone's taxes land here and pay for something the whole family shares.</div>
+          ${S.fund.log.length ? history(S.fund.log) : ""}${can ? `<button class="btn plain" data-act="spend"${S.fund.cents > 0 ? "" : " disabled"}>Spend from the fund</button>` : ""}</section>
+        ${last ? `<h2>Paychecks</h2><div class="card stack"><div class="soft">All together: ${usd(m.ever.gross)} earned, ${usd(m.ever.gross - m.ever.net)} in taxes, ${usd(m.ever.net)} taken home.</div>${m.stubs.map(x => `<button class="row" style="text-align:left;min-height:44px" data-act="stub" data-id="${x.id}" data-who="${k.id}"><span class="grow"><b style="font-weight:800">${fmtDay(x.day, { month: "long", day: "numeric" })}</b><br><span class="soft">${usd(x.gross)} before taxes</span></span><b style="font-weight:800;color:var(--green)">${usd(x.net)}</b><span class="soft">See it</span></button>`).join("")}</div>` : ""}
+        ${m.log.length ? `<h2>Bank history</h2><div class="card">${history(m.log)}</div>` : ""}
+        ${can && priced ? `<button class="btn plain wide" data-act="prices">Change what chores pay</button>` : ""}`;
     },
     rewards() {
       const k = kid();
@@ -333,12 +388,12 @@ input:not([type=checkbox], [type=radio]) { display: block; width: 100%; height: 
           return `<section class="card" style="padding:14px"><div class="row" style="gap:10px;margin-bottom:12px">${avatar(p)}<div class="grow"><b style="font-size:17px;font-weight:800;overflow-wrap:anywhere">${esc(p.name)}</b><div class="soft">${n} of ${mine.length} done</div></div></div><div class="bar thin"><i style="width:${mine.length ? Math.round(n / mine.length * 100) : 0}%"></i></div></section>`; }).join("")}</div>
         ${P.length > 1 ? `<div class="chips" role="group" aria-label="Show">${[["all", P.length === 2 ? "Both" : "All"], ...P.map(p => [p.id, p.name])].map(([id, n]) => `<button class="chip" style="flex:1" data-act="filter" data-id="${id}" aria-pressed="${filter === id}">${esc(n)}</button>`).join("")}</div>` : ""}
         <div class="stack">${shown.map(c => { const p = P.find(x => x.id === c.who), next = P[(P.indexOf(p) + 1) % P.length];
-          return `<div class="item${c.status !== "todo" ? " done" : ""}" style="gap:10px">${icon(c.icon)}${nameBox("editChore", c.id, c.name, c.due)}
+          return `<div class="item${c.status !== "todo" ? " done" : ""}" style="gap:10px">${icon(c.icon)}${nameBox("chore", c.id, c.name, c.due)}
           <button class="av" style="background:${color(p)};font-size:20px" data-act="handOver" data-id="${c.id}" data-who="${p.id}" aria-label="${esc(c.name)} is ${esc(p.name)}'s.${P.length > 1 ? ` Hand it to ${esc(next.name)}` : ""}"${can && P.length > 1 ? "" : " disabled"}>${esc([...p.name][0].toUpperCase())}</button>${tick(c, p.id, can)}</div>`; }).join("") || `<div class="card empty">Nothing on this list today.</div>`}</div>
-        ${can && P.length > 1 && shown.length ? `<div class="soft" style="text-align:center">Tap an initial to hand that chore over.</div>` : ""}${can ? addBtn("addParentChore", "Add chore") : ""}`;
+        ${can && P.length > 1 && shown.length ? `<div class="soft" style="text-align:center">Tap an initial to hand that chore over.</div>` : ""}${can ? addBtn("addParentChore", "Add chore") + allBtn() : ""}`;
     }
   };
-  const TABS = [["today", "Today", CHECK], ["week", "Week", "M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"], ["rewards", "Rewards", ICONS.gift[1]], ["parents", "Parents", "M9 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6M3 20c0-4 2.5-6 6-6s6 2 6 6M16 5.5a3 3 0 0 1 0 5M18 14.5c2 .8 3 2.7 3 5.5"]];
+  const TABS = [["today", "Today", CHECK], ["week", "Week", "M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"], ["money", "Money", ICONS.coin[1]], ["rewards", "Rewards", ICONS.gift[1]], ["parents", "Parents", "M9 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6M3 20c0-4 2.5-6 6-6s6 2 6 6M16 5.5a3 3 0 0 1 0 5M18 14.5c2 .8 3 2.7 3 5.5"]];
 
   const focusKey = (el) => el && el.dataset && el.dataset.act ? `[data-act="${el.dataset.act}"]` + ["id", "who"].filter(k => el.dataset[k]).map(k => `[data-${k}="${CSS.escape(el.dataset[k])}"]`).join("") : "";
   function render() {
@@ -346,6 +401,11 @@ input:not([type=checkbox], [type=radio]) { display: block; width: 100%; height: 
     if (tab === "parents" && !S.parents) tab = "today";
     if (S.parents && filter !== "all" && !S.parents.people.some(p => p.id === filter)) filter = "all";
     const app = $("#app"), focus = app.contains(document.activeElement) || $("#nav").contains(document.activeElement) ? focusKey(document.activeElement) : "";
+    if (S.version < VERSION) { // the page was pushed before the server was deployed
+      app.innerHTML = `<div class="card empty">Chore Champs is being updated. Try again in a few minutes.<br><br><button class="btn" data-act="reload">Try again</button><br><br><span class="soft">${parent() ? "If you run this site: the server needs npx wrangler deploy." : ""}</span></div>`;
+      app.hidden = false; $("#nav").hidden = true;
+      return;
+    }
     app.innerHTML = (S.version !== VERSION ? `<div class="card row"><div class="grow">A newer version of Chore Champs is out.</div><button class="btn" data-act="reload">Refresh</button></div>` : "") + screens[tab]();
     $("#nav div").innerHTML = TABS.filter(([id]) => id !== "parents" || S.parents).map(([id, label, d]) => `<button data-act="tab" data-id="${id}"${tab === id ? ' aria-current="page"' : ""}>${line(d)}${label}</button>`).join("");
     app.hidden = $("#nav").hidden = false;
@@ -358,7 +418,7 @@ input:not([type=checkbox], [type=radio]) { display: block; width: 100%; height: 
   let onSubmit = null;
   function sheet(title, html, { live = null, submit = null } = {}) {
     liveSheet = live; onSubmit = submit;
-    const inner = `<div class="row"><h2 id="sheetTitle" class="grow" style="font-size:24px;margin:0">${esc(title)}</h2><button type="button" class="x" data-act="close" aria-label="Close">${line(CLOSE)}</button></div>${html}`;
+    const inner = `<div class="row"><h2 id="sheetTitle" class="grow" style="font-size:24px;margin:0;overflow-wrap:anywhere">${esc(title)}</h2><button type="button" class="x" data-act="close" aria-label="Close">${line(CLOSE)}</button></div>${html}`;
     $("#sheetBody").innerHTML = submit ? `<form novalidate>${inner}<p class="err" role="alert" hidden></p><button class="btn wide">Save</button></form>` : inner;
     if (!$("#sheet").open) $("#sheet").showModal();
   }
@@ -382,23 +442,23 @@ input:not([type=checkbox], [type=radio]) { display: block; width: 100%; height: 
   const iconPick = (chosen) => pick("Picture", "radio", "icon", Object.entries(ICONS).map(([k, [bg, d]]) => [k, line(d), k, "ic", `background:${bg}`]), [chosen]);
   const removeBtn = (act, id, label) => `<button type="button" class="btn bad" data-act="${act}" data-id="${id}">${label}</button>`;
 
-  function choreSheet(c, grp) {
+  function choreSheet(c, grp, back) {
     const g = c ? c.grp : grp, folks = g === "kid" ? S.kids : S.parents.people;
     if (!folks.length) { toast(g === "kid" ? "Add a kid first." : "Add a parent first."); accountSheet(); return; }
-    const who = c ? c.who : g === "kid" ? folks.map(p => p.id) : [(folks.find(p => p.id === S.me.id) || folks[0]).id], once = c && c.once;
+    const who = c ? c.who : g === "kid" ? folks.map(p => p.id) : [(folks.find(p => p.id === S.me.id) || folks[0]).id], once = c && c.once, often = once ? "once" : c && c.days.length < 7 ? "days" : "every";
     sheet(c ? "Change chore" : "Add chore", (c ? "" : pick("Whose list", "radio", "grp", [["kid", "Kids"], ["parent", "Parents"]], [g])) +
       field("Chore", "name", c ? c.name : "", 'maxlength="60" autocomplete="off"') +
       pick("Who does it", g === "kid" ? "checkbox" : "radio", "who", folks.map(p => [p.id, esc(p.name)]), who) +
-      (g === "kid" ? field("Stars", "stars", c ? c.stars : 2, 'type="number" inputmode="numeric" min="0" max="100"') : "") +
-      pick("How often", "radio", "often", [["days", "Every week"], ["once", "Just once"]], [once ? "once" : "days"]) +
-      pick("On these days", "checkbox", "days", [[1, "Mon"], [2, "Tue"], [3, "Wed"], [4, "Thu"], [5, "Fri"], [6, "Sat"], [0, "Sun"]], c && !once ? [...c.days] : [..."0123456"], ` data-when="days"${once ? " hidden" : ""}`) +
+      (g === "kid" ? `<div class="two">${field("Pay in dollars", "pay", inDollars(c ? c.pay : 50), 'type="number" inputmode="decimal" min="0" max="100" step="0.01"')}${field("Stars", "stars", c ? c.stars : 2, 'type="number" inputmode="numeric" min="0" max="100"')}</div>` : "") +
+      pick("How often", "radio", "often", [["every", "Every day"], ["days", "Certain days"], ["once", "Just once"]], [often]) +
+      pick("On these days", "checkbox", "days", [[1, "Mon"], [2, "Tue"], [3, "Wed"], [4, "Thu"], [5, "Fri"], [6, "Sat"], [0, "Sun"]], often === "days" ? [...c.days] : [], ` data-when="days"${often === "days" ? "" : " hidden"}`) +
       `<div data-when="once"${once ? "" : " hidden"}>${field("Starting", "once", once || S.today, 'type="date"')}<div class="soft" style="margin-top:6px">It stays on the list until it's done.</div></div>` +
-      field("Note (optional)", "due", c ? c.due : "", 'maxlength="30" placeholder="By 6 PM" autocomplete="off"') + iconPick(c ? c.icon : "star") +
+      field("Note (optional)", "due", c ? c.due : "", 'maxlength="30" placeholder="By 6 PM" autocomplete="off"') + `<label>Steps, one on each line (optional)<textarea name="steps" maxlength="600" placeholder="Pull up the sheets&#10;Put the pillow at the top">${esc(c ? c.steps : "")}</textarea></label>` + iconPick(c ? c.icon : "star") +
       (c ? removeBtn("removeChore", c.id, "Remove this chore") : ""), {
       submit: async (f) => {
-        const isOnce = f.get("often") === "once";
-        const why = await op("saveChore", { id: c ? c.id : "", grp: g, name: f.get("name"), who: f.getAll("who"), stars: g === "kid" ? f.get("stars") : 0, due: f.get("due"), icon: f.get("icon"), days: f.getAll("days").join(""), once: isOnce ? f.get("once") || "none" : "" });
-        if (!why) done(c ? "Chore saved." : "Chore added.");
+        const isOnce = f.get("often") === "once", days = f.get("often") === "every" ? "0123456" : f.getAll("days").sort().join("");
+        const why = await op("saveChore", { id: c ? c.id : "", grp: g, name: f.get("name"), who: f.getAll("who"), stars: g === "kid" ? f.get("stars") : 0, pay: g === "kid" ? toCents(f.get("pay")) : 0, steps: f.get("steps"), due: f.get("due"), icon: f.get("icon"), days, once: isOnce ? f.get("once") || "none" : "" });
+        if (!why) { const next = nextDay({ once: isOnce ? f.get("once") : "", days }); done(`${c ? "Chore saved." : "Chore added."}${next === S.today ? "" : ` It'll show up on ${sayDay(next)}.`}`, back ? allSheet : null); }
         return why;
       }
     });
@@ -407,6 +467,87 @@ input:not([type=checkbox], [type=radio]) { display: block; width: 100%; height: 
     if (ev.target.name === "often") $("#sheet").querySelectorAll("[data-when]").forEach(el => { el.hidden = el.dataset.when !== ev.target.value; });
     if (ev.target.name === "grp") { const name = $("[name=name]", $("#sheet")).value; choreSheet(null, ev.target.value); const box = $("[name=name]", $("#sheet")); if (box) box.value = name; }
   });
+  const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const howOften = (c) => {
+    if (c.once) return "Just once";
+    const d = [...c.days].sort((a, b) => (a + 6) % 7 - (b + 6) % 7); // Monday first
+    return d.length === 7 ? "Every day" : c.days === "12345" ? "Weekdays" : c.days === "06" ? "Weekends" : d.length === 1 ? `Every ${DAYS[d[0]]}` : d.map(x => DAYS[x].slice(0, 3)).join(", ");
+  };
+  // The next day a chore is on the list, today included.
+  function nextDay(c) {
+    if (c.once) return c.once > S.today ? c.once : S.today;
+    for (let i = 0; i < 7; i++) { const d = new Date(Date.parse(S.today + "T12:00:00Z") + i * 864e5); if (c.days.includes(String(d.getUTCDay()))) return d.toISOString().slice(0, 10); }
+    return S.today;
+  }
+  const sayDay = (day) => day === S.today ? "today" : fmtDay(day, { weekday: "long", month: "short", day: "numeric" });
+  // Every chore there is, whatever day it's for.
+  function allSheet() {
+    const names = (c) => c.who.map(id => (S.kids.concat(S.parents.people).find(p => p.id === id) || {}).name).filter(Boolean).join(", ");
+    const open = (c) => S.kids.some(k => k.today.some(x => x.id === c.id && x.status === "todo")) || S.parents.today.some(x => x.id === c.id && x.status === "todo");
+    const over = (c) => c.once && c.once <= S.today && !open(c); // a one-time chore everyone has done
+    const row = (c) => `<button class="item" style="width:100%" data-act="editFromAll" data-id="${c.id}">${icon(c.icon)}<span class="grow nm"><b>${esc(c.name)}</b><span class="soft">${esc([howOften(c), names(c), c.pay ? usd(c.pay) : "", c.grp === "kid" ? many(c.stars, "star") : ""].filter(Boolean).join(" · "))}<br>${over(c) ? "Finished" : `Next: ${sayDay(nextDay(c))}`}</span></span><span class="soft">Change</span></button>`;
+    const group = (title, list) => list.length ? `<div class="stack"><h2 style="margin:0">${title}</h2>${list.map(row).join("")}</div>` : "";
+    const now = S.chores.filter(c => !over(c));
+    sheet("All chores", (group("Kids", now.filter(c => c.grp === "kid")) + group("Parents", now.filter(c => c.grp === "parent")) + group("Finished", S.chores.filter(over)) || `<div class="card empty">No chores yet.</div>`) + addBtn("addChore", "Add chore"), { live: allSheet });
+  }
+  function detailSheet(id) {
+    const all = S.kids.flatMap(k => k.today.map(c => ({ ...c, by: k, kid: true }))).concat(S.parents ? S.parents.today.map(c => ({ ...c, by: S.parents.people.find(p => p.id === c.who) })) : []);
+    const now = kid(), c = all.find(x => x.id === id && (!x.kid || x.by.id === (now || {}).id)) || all.find(x => x.id === id);
+    if (!c) { closeSheet(); return; }
+    const steps = c.steps.split("\n").filter(x => x.trim()), when = howOften(c);
+    sheet(c.name, `<div class="card row">${icon(c.icon)}<div class="grow"><b style="font-weight:800">${{ todo: "Not done yet", waiting: "Waiting for a parent", ok: "Done" }[c.status]}</b><div class="soft">${esc([c.by.name, when, c.due].filter(Boolean).join(" · "))}</div></div></div>
+      ${steps.length ? `<div class="card stack"><h2 style="margin:0">How to do it</h2><ol class="steps">${steps.map(x => `<li><span>${esc(x)}</span></li>`).join("")}</ol></div>` : ""}
+      ${c.kid ? `<div class="card stack"><h2 style="margin:0">What you earn</h2>${c.pay ? `<dl class="lines"><dt>Pay</dt><dd>${usd(c.pay)}</dd><dt>Taxes</dt><dd class="minus">${usd(c.net - c.pay)}</dd><dt class="sum">You take home</dt><dd class="sum" style="color:var(--green)">${usd(c.net)}</dd></dl>` : ""}<div>${starSVG(20).replace("<svg", '<svg style="display:inline-block;vertical-align:-4px"')} ${many(c.stars, "star")} for the rewards shop</div></div>` : ""}
+      ${parent() ? `<button class="btn plain" data-act="editChore" data-id="${c.id}">Change this chore</button>` : ""}`, { live: () => detailSheet(id) });
+  }
+  function daySheet(id, day) {
+    const p = S.kids.concat(S.parents ? S.parents.people : []).find(x => x.id === id), d = p && p.week.find(x => x.day === day);
+    if (!d) { closeSheet(); return; }
+    const say = { ok: "Done", waiting: "Waiting for a parent", todo: day < S.today ? "Missed" : day === S.today ? "Not done yet" : "Coming up" };
+    sheet(`${p.name}, ${fmtDay(day, { weekday: "long" })}`, `<div class="stack">${d.items.map(c => `<div class="item">${icon(c.icon)}<div class="grow nm"><b>${esc(c.name)}</b><span class="soft">${say[c.status]}</span></div>${c.status === "ok" ? `<span style="color:var(--green)">${line(CHECK)}</span>` : ""}</div>`).join("") || `<div class="card empty">No chores that day.</div>`}</div>`, { live: () => daySheet(id, day) });
+  }
+  function stubSheet(id, who) {
+    const k = S.kids.find(x => x.id === who), x = k && k.money && k.money.stubs.find(y => y.id === id);
+    if (!x) return;
+    const d = (v) => fmtDay(v, { month: "short", day: "numeric" });
+    sheet("Pay stub", `<div class="card stack"><div class="row">${avatar(k)}<div class="grow"><b style="font-weight:800">${esc(k.name)}</b><div class="soft">Paid ${d(x.day)} for ${x.first === x.last ? d(x.first) : `${d(x.first)} to ${d(x.last)}`}</div></div></div>${splitBar(x.gross, x.net)}${payLines(x, x.items)}</div>`);
+  }
+  const money = (label, name, value = "", extra = "") => field(label, name, value, `type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" ${extra}`);
+  function pricesSheet() {
+    const list = S.chores.filter(c => c.grp === "kid");
+    if (!list.length) { choreSheet(null, "kid"); return; }
+    sheet("What chores pay", `<div class="soft" style="font-size:15px">In dollars, before taxes. New prices count from the next time a chore is done.</div><button type="button" class="btn plain" data-act="suggest">Suggest 25¢ for each star</button>
+      <div class="card stack">${list.map(c => `<label class="payrow"><span>${esc(c.name)}<br><span class="soft">${many(c.stars, "star")}</span></span><input name="${c.id}" data-stars="${c.stars}" value="${inDollars(c.pay)}" type="number" inputmode="decimal" min="0" max="100" step="0.01"></label>`).join("")}</div>`, {
+      submit: async (f) => { const why = await op("setPay", { list: [...f].map(([id, v]) => ({ id, pay: toCents(v) })) }); if (!why) done("Pay saved."); return why; }
+    });
+  }
+  function paydaySheet() {
+    const due = S.kids.filter(k => k.money.next.gross);
+    sheet("Run payday", `${due.map(k => `<div class="card stack"><div class="row">${avatar(k)}<b class="grow" style="font-weight:800">${esc(k.name)}</b></div>${payLines(k.money.next)}</div>`).join("") || `<div class="card empty">Everyone's paid up.</div>`}
+      ${due.length ? `<div class="soft" style="font-size:15px">Take-home pay goes into each kid's bank here, and the taxes go to the family fund.${S.waiting.chores.length ? ` ${many(S.waiting.chores.length, "chore")} still to approve will wait for the next one.` : ""}</div><button class="btn" data-act="runPayday">Pay everyone</button>` : ""}`, { live: paydaySheet });
+  }
+  function cashSheet(k) {
+    sheet(`${k.name}'s cash`, `<div class="card">In the bank: <b style="font-weight:800">${usd(k.money.cash)}</b></div>` + pick("What's happening", "radio", "way", [["out", "I'm giving them cash"], ["in", "Put money in"]], ["out"]) + money("Amount in dollars", "amount") + field("Note (optional)", "note", "", 'maxlength="60" placeholder="Birthday money" autocomplete="off"'), {
+      submit: async (f) => { const n = toCents(f.get("amount")); if (!(n > 0)) return "Enter an amount."; const why = await op("cash", { person: k.id, cents: f.get("way") === "out" ? -n : n, note: f.get("note") }); if (!why) done(f.get("way") === "out" ? `Hand ${k.name} ${usd(n)}.` : "Money added."); return why; }
+    });
+  }
+  function goalSheet(k) {
+    const g = k.money.goal;
+    sheet("Saving goal", field("What is it?", "name", g ? g.name : "", 'maxlength="40" placeholder="A skateboard" autocomplete="off"') + money("What does it cost?", "price", g ? inDollars(g.cents) : "") + (g ? `<div class="soft">Clear the name to remove the goal.</div>` : ""), {
+      submit: async (f) => { const why = await op("goal", { person: k.id, name: f.get("name"), cents: toCents(f.get("price")) }); if (!why) done("Goal saved."); return why; }
+    });
+  }
+  function taxSheet(t) {
+    sheet(t ? "Change tax" : "Add a tax", field("Name", "name", t ? t.name : "", 'maxlength="30" autocomplete="off"') + field("Percent of pay", "rate", t ? t.rate / 100 : "", 'type="number" inputmode="decimal" min="0" max="90" step="0.01"') +
+      field("What it pays for", "why", t ? t.why : "", 'maxlength="160" autocomplete="off"') + (t ? removeBtn("removeTax", t.id, "Remove this tax") : ""), {
+      submit: async (f) => { const why = await op("saveTax", { id: t ? t.id : "", name: f.get("name"), rate: toCents(f.get("rate")), why: f.get("why") }); if (!why) done("Tax saved."); return why; }
+    });
+  }
+  function spendSheet() {
+    sheet("Spend from the fund", `<div class="card">The fund has <b style="font-weight:800">${usd(S.fund.cents)}</b></div>` + field("What's it for?", "note", "", 'maxlength="60" placeholder="Family pizza night" autocomplete="off"') + money("How much?", "amount"), {
+      submit: async (f) => { const why = await op("spendFund", { cents: toCents(f.get("amount")), note: f.get("note") }); if (!why) done("Taxes at work!"); return why; }
+    });
+  }
   function rewardSheet(r) {
     sheet(r ? "Change reward" : "Add reward", field("Reward", "name", r ? r.name : "", 'maxlength="60" autocomplete="off"') + field("Price in stars", "cost", r ? r.cost : 20, 'type="number" inputmode="numeric" min="1"') +
       field("Note (optional)", "note", r ? r.note : "", 'maxlength="40" placeholder="Weekends only" autocomplete="off"') + iconPick(r ? r.icon : "gift") + (r ? removeBtn("removeReward", r.id, "Remove this reward") : ""), {
@@ -448,7 +589,7 @@ input:not([type=checkbox], [type=radio]) { display: block; width: 100%; height: 
     const row = (x, what, note) => `<div class="item" style="gap:10px">${icon(x.icon)}<div class="grow nm"><b>${esc(x.name)}</b><span class="soft">${esc(note)}</span></div>
       <button class="tick" style="color:#B3261E" data-act="${what}" data-id="${x.id}" data-who="no" aria-label="${what === "approve" ? "Send back" : "Say no to"} ${esc(x.name)}">${line(CLOSE, 20)}</button>
       <button class="tick" style="color:var(--green)" data-act="${what}" data-id="${x.id}" data-who="yes" aria-label="Approve ${esc(x.name)}">${line(CHECK, 22)}</button></div>`;
-    sheet("To approve", (W.chores.length ? `<div class="stack"><div class="lab">Chores</div>${W.chores.map(d => row(d, "approve", `${name(d.person)} · ${d.day === S.today ? "today" : fmtDay(d.day, { weekday: "short", month: "short", day: "numeric" })} · ${many(d.stars, "star")}`)).join("")}
+    sheet("To approve", (W.chores.length ? `<div class="stack"><div class="lab">Chores</div>${W.chores.map(d => row(d, "approve", `${name(d.person)} · ${d.day === S.today ? "today" : fmtDay(d.day, { weekday: "short", month: "short", day: "numeric" })} · ${d.pay ? usd(d.pay) + " · " : ""}${many(d.stars, "star")}`)).join("")}
         ${W.chores.length > 1 ? `<button class="btn" data-act="approveAll">Approve all ${W.chores.length} chores</button>` : ""}</div>` : "") +
       (W.asks.length ? `<div class="stack"><div class="lab">Rewards</div>${W.asks.map(a => row(a, "answer", `${name(a.person)} · ${many(a.cost, "star")}`)).join("")}</div>` : "") ||
       `<div class="card empty">All caught up.</div>`, { live: approvalSheet });
@@ -470,7 +611,13 @@ input:not([type=checkbox], [type=radio]) { display: block; width: 100%; height: 
     addPerson: (role) => personSheet(null, role),
     person: (id, role) => personSheet((role === "kid" ? S.kids : S.parents.people).find(p => p.id === id), role),
     addChore: () => choreSheet(null, S.kids.length ? "kid" : "parent"), addParentChore: () => choreSheet(null, "parent"),
+    allChores: allSheet, editFromAll: (id) => { const c = S.chores.find(x => x.id === id); if (c) choreSheet(c, null, true); },
     editChore: (id) => { const c = S.chores.find(x => x.id === id); if (c) choreSheet(c); },
+    chore: detailSheet, day: daySheet, stub: stubSheet, prices: pricesSheet, payday: paydaySheet, spend: spendSheet, addTax: () => taxSheet(null),
+    cash: (id) => cashSheet(S.kids.find(k => k.id === id)), goal: (id) => goalSheet(S.kids.find(k => k.id === id)), tax: (id) => taxSheet(S.taxes.find(t => t.id === id)),
+    suggest() { $("#sheet").querySelectorAll("[data-stars]").forEach(el => { el.value = inDollars(el.dataset.stars * 25); }); },
+    runPayday: async () => { if (await act("payday", {}, "Payday! Everyone's been paid.")) closeSheet(); },
+    removeTax: async (id, _, el) => { if (sure(el, "Tap again to remove it") && await act("removeTax", { id }, "Tax removed.")) closeSheet(); },
     addReward: () => rewardSheet(null), editReward: (id) => rewardSheet(S.rewards.find(r => r.id === id)),
     starter: () => act("starter", {}, "Sample chores and rewards added. Tap a name to change it."),
     check(id, who) {

@@ -35,9 +35,15 @@ After that, log in with your own name. You only need `admin` if a parent forgets
 
 ## How it works
 
-- **Kids** see their own chores, the family's week, and the rewards shop.
-- **Parents** can do everything: add and change chores (tap a name), approve, hand chores to each other (tap the initial), set rewards, give bonus stars, and manage people and PINs (tap your own initial at the top).
+- **Kids** see their own chores, their money and taxes, the family's week, and the rewards shop.
+- **Parents** can do everything: add and change chores (tap a name, then **Change this chore**), approve, hand chores to each other (tap the initial), set rewards, give bonus stars, and manage people and PINs (tap your own initial at the top).
 - **Stars count once a parent approves.** Tap **to approve** on the Week screen. To skip that step, tap your initial and turn it off under Settings.
+- **Pay:** each kids' chore can pay real dollars as well as stars. Set prices on **Money → Set pay**. Until you do, chores only earn stars.
+- **Payday:** tap **Run payday** on Money, weekly or whenever you like. Every approved chore goes on a pay stub: pay before taxes, each tax, and take-home. Take-home goes in the kid's bank. When you hand over real cash, record it with **Cash in or out**.
+- **Taxes:** they start as income tax 10%, Social Security 6.2% and Medicare 1.45%. Change, add or remove them on Money. The money goes into the family tax fund, which you spend on something everyone shares.
+- **Saving goals:** each kid can pick something to save for.
+- **All chores:** parents can tap **See all chores** on Today, Week or Parents. It lists every chore, when it's next due, and lets you change it. The daily screens only show chores due that day.
+- **Details:** tap a chore for its steps and pay. Tap a day on the Week screen to see what was done or missed, for kids and parents.
 - **Rewards:** asking takes the stars right away. If a parent says no, they come back.
 - **Kids can see the parents' list** but can't change it. Turn that off under Settings if you plan surprises there.
 - **New day:** chores reset at midnight Eastern. A "just once" chore stays until it's done.
@@ -60,4 +66,4 @@ Open http://localhost:8080 and log in as `admin` with passcode `test`. Delete `w
 
 ## Change it later
 
-If anything in `worker` changed, run `npx wrangler deploy` there first. Then commit and push to update the page.
+If anything in `worker` changed, run `npx wrangler deploy` there first. Then commit and push to update the page. Everyone's names, PINs, chores and stars stay.
